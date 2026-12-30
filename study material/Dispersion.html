@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Science Masterclass: Measures of Dispersion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- MathJax for rendering LaTeX formulas -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0a0e1a;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1a2333;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(20, 184, 166, 0.4);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      --accent-teal: #14b8a6;
+      --accent-teal-glow: rgba(20, 184, 166, 0.14);
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-purple: #c084fc;
+      --accent-rose: #f43f5e;
+      --code-bg: #030712;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 6rem;
+    }
+
+    header {
+      text-align: center;
+      padding: 4.5rem 1.5rem 3rem;
+      background: radial-gradient(circle at 50% 10%, rgba(20, 184, 166, 0.14) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+    }
+
+    .badge.active {
+      border-color: rgba(20, 184, 166, 0.4);
+      color: var(--accent-teal);
+      background: var(--accent-teal-glow);
+    }
+
+    h1 {
+      font-size: clamp(2.3rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #14b8a6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 800px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .quick-nav {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      color: var(--accent-teal);
+      border-color: var(--accent-teal);
+      transform: translateY(-2px);
+    }
+
+    section {
+      margin-top: 4.5rem;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      background: rgba(20, 184, 166, 0.08);
+      color: var(--accent-teal);
+      border: 1px solid rgba(20, 184, 166, 0.25);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 1.25rem;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin: 1.75rem 0 0.75rem;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      margin-bottom: 1.75rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent-teal);
+      background: var(--accent-teal-glow);
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.75rem 0;
+      font-size: 1.02rem;
+    }
+
+    .callout.amber {
+      border-left-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    .callout.rose {
+      border-left-color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.06);
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin: 1.25rem 0 2rem;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .table-caption {
+      padding: 0.75rem 1.25rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+      color: var(--accent-teal);
+    }
+
+    .formula-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.25rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      color: #e2e8f0;
+    }
+
+    .kw { color: #f43f5e; font-weight: 600; }
+    .fn { color: #38bdf8; font-weight: 600; }
+    .str { color: #10b981; }
+    .cm { color: #64748b; font-style: italic; }
+    .num { color: #f59e0b; }
+
+    .diagram-viewport {
+      background: #040711;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 2rem 1.5rem;
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+
+    pre.ascii-schema {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin: 0 auto;
+      display: table;
+      color: #e2e8f0;
+    }
+
+    .qa-box {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      padding: 1.5rem;
+    }
+
+    .qa-header {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .solution-btn {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--accent-teal);
+      color: var(--accent-teal);
+      padding: 0.35rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .solution-btn:hover {
+      background: var(--accent-teal);
+      color: #0b0f19;
+    }
+
+    .solution-content {
+      display: none;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      margin-top: 5rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .container { padding: 1.5rem 1rem 4rem; }
+      pre.ascii-schema { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge-bar">
+      <span class="badge active">Statistics for Data Science</span>
+      <span class="badge">EDA &amp; Feature Engineering</span>
+      <span class="badge">Model Interpretability</span>
+    </div>
+    <h1>Measures of Dispersion</h1>
+    <p class="subtitle">
+      Averages tell only half the story. Master the spread, variability, and volatility of data using Range, Variance, Standard Deviation, and Interquartile Range (IQR).
+    </p>
+    <div class="quick-nav">
+      <a href="#why-dispersion" class="nav-btn">Why Dispersion?</a>
+      <a href="#range" class="nav-btn">1. Range</a>
+      <a href="#variance" class="nav-btn">2. Variance</a>
+      <a href="#std-dev" class="nav-btn">3. Standard Deviation</a>
+      <a href="#iqr" class="nav-btn">4. IQR &amp; Outliers</a>
+      <a href="#code-walkthrough" class="nav-btn">Python Lab</a>
+      <a href="#practice" class="nav-btn">Practice Exercises</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 0. Why Dispersion Matters -->
+    <section id="why-dispersion">
+      <div class="section-tag">Module 00 &bull; The Core Intuition</div>
+      <h2>Why Central Tendency Alone Fails</h2>
+      <div class="card">
+        <p>
+          Consider two machine learning delivery models tracking response times in seconds for five separate requests:
+        </p>
+        <div class="grid-2">
+          <div style="background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-blue);">Model A (Consistent Latency):</strong>
+            <p style="font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; margin-top: 0.5rem; color: #fff;">
+              [28, 29, 30, 31, 32]
+            </p>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">Mean = 30s | Median = 30s</p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-rose);">Model B (Volatile Latency):</strong>
+            <p style="font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; margin-top: 0.5rem; color: #fff;">
+              [2, 5, 30, 55, 58]
+            </p>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">Mean = 30s | Median = 30s</p>
+          </div>
+        </div>
+        <p style="margin-top: 1rem; margin-bottom: 0;">
+          Both datasets have an identical mean of <strong>30s</strong>. However, Model A delivers reliable, stable performance, while Model B fluctuates between lightning-fast responses and severe lags. <strong>Measures of Dispersion</strong> quantify this spread and uncertainty.
+        </p>
+      </div>
+
+      <div class="grid-4">
+        <div class="card" style="margin: 0; text-align: center; border-top: 3px solid var(--accent-blue);">
+          <h4 style="color: var(--accent-blue); margin-bottom: 0.4rem;">Range</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">Total spread breadth</p>
+        </div>
+        <div class="card" style="margin: 0; text-align: center; border-top: 3px solid var(--accent-amber);">
+          <h4 style="color: var(--accent-amber); margin-bottom: 0.4rem;">Variance</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">Mean squared deviation</p>
+        </div>
+        <div class="card" style="margin: 0; text-align: center; border-top: 3px solid var(--accent-teal);">
+          <h4 style="color: var(--accent-teal); margin-bottom: 0.4rem;">Std Deviation</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">Root mean square error scale</p>
+        </div>
+        <div class="card" style="margin: 0; text-align: center; border-top: 3px solid var(--accent-purple);">
+          <h4 style="color: var(--accent-purple); margin-bottom: 0.4rem;">IQR</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">Robust mid-50% spread</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Range -->
+    <section id="range">
+      <div class="section-tag">Module 01 &bull; Baseline Extent</div>
+      <h2>1. Range</h2>
+      <div class="card">
+        <p>
+          The simplest metric of dispersion: the arithmetic difference between the highest and lowest observed values in a dataset.
+        </p>
+        
+        <div class="formula-card">
+          $$\text{Range} = X_{\text{max}} - X_{\text{min}}$$
+        </div>
+
+        <h3>Data Science Applications &amp; Limitations</h3>
+        <ul style="padding-left: 1.25rem; font-size: 0.95rem; color: #cbd5e1;">
+          <li><strong>Quick Sanity Checks:</strong> Used during initial data ingestion to check for unrealistic values (e.g., negative ages, impossible temperatures).</li>
+          <li><strong>Min-Max Normalization:</strong> Serves as the denominator when scaling features between 0 and 1: $$X_{\text{norm}} = \frac{X - X_{\text{min}}}{X_{\text{max}} - X_{\text{min}}}$$</li>
+          <li><strong>Sensitivity to Outliers:</strong> Highly sensitive to extreme values. A single anomaly will inflate the metric, giving a distorted picture of the overall distribution.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2. Variance -->
+    <section id="variance">
+      <div class="section-tag">Module 02 &bull; Total Squared Deviations</div>
+      <h2>2. Variance (\(\sigma^2\) or \(s^2\))</h2>
+      <div class="card">
+        <p>
+          <strong>Variance</strong> measures the average squared distance of each individual data point from the distribution mean. Squaring differences prevents positive and negative deviations from cancelling out to zero, while giving greater weight to larger deviations.
+        </p>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-amber);">Population Variance (\(\sigma^2\))</strong>
+            $$\sigma^2 = \frac{1}{N} \sum_{i=1}^{N} (x_i - \mu)^2$$
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">Used when the complete population is known.</p>
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-teal);">Sample Variance (\(s^2\))</strong>
+            $$s^2 = \frac{1}{n - 1} \sum_{i=1}^{n} (x_i - \bar{x})^2$$
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">Used when inferring population spread from a sample.</p>
+          </div>
+        </div>
+
+        <div class="callout amber">
+          <strong>Why \(n - 1\)? (Bessel's Correction):</strong> Sample observations cluster closer to their sample mean \(\bar{x}\) than to the true population mean \(\mu\). Dividing by \(n\) systematically underestimates the true population variance. Dividing by \(n - 1\) corrects for this degrees-of-freedom loss, delivering an <em>unbiased estimator</em>.
+        </div>
+
+        <h3>The Primary Limitation of Variance</h3>
+        <p>
+          Because differences are squared, the resulting units are squared (e.g., \(\text{dollars}^2\), \(\text{seconds}^2\), \(\text{kg}^2\)). This makes variance non-intuitive to interpret on the original scale of measurement.
+        </p>
+      </div>
+    </section>
+
+    <!-- 3. Standard Deviation -->
+    <section id="std-dev">
+      <div class="section-tag">Module 03 &bull; Original Scale Metric</div>
+      <h2>3. Standard Deviation (\(\sigma\) or \(s\))</h2>
+      <div class="card">
+        <p>
+          <strong>Standard Deviation</strong> is the positive square root of the variance. By undoing the squaring operation, it returns the measure of dispersion back to the original unit of measurement.
+        </p>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-amber);">Population Standard Deviation (\(\sigma\))</strong>
+            $$\sigma = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (x_i - \mu)^2}$$
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-teal);">Sample Standard Deviation (\(s\))</strong>
+            $$s = \sqrt{\frac{1}{n - 1} \sum_{i=1}^{n} (x_i - \bar{x})^2}$$
+          </div>
+        </div>
+
+        <h3>The Empirical Rule (68-95-99.7 Rule)</h3>
+        <p>
+          For normally distributed features, standard deviation provides fixed confidence intervals:
+        </p>
+        
+        <div class="diagram-viewport">
+          <pre class="ascii-schema">
+                     NORMAL DISTRIBUTION (BELL CURVE)
+                                   Mean (μ)
+                                      │
+                                  ┌───┴───┐
+                               ┌──┘       └──┐
+                            ┌──┘             └──┐
+                         ┌──┘                   └──┐
+                      ┌──┘                         └──┐
+                   ┌──┘                               └──┐
+              ─────┴───────┬───────┬───────┬───────┬───────┴─────
+                 μ-3σ     μ-2σ    μ-1σ     μ      μ+1σ    μ+2σ    μ+3σ
+
+              ├──────────── 68.27% ────────┤
+              │      [ μ - 1σ  to  μ + 1σ ]│
+              ├──────────────────── 95.45% ────────────────┤
+              │            [ μ - 2σ  to  μ + 2σ ]          │
+              ├──────────────────────────── 99.73% ────────────────────────┤
+              │                    [ μ - 3σ  to  μ + 3σ ]                  │
+          </pre>
+        </div>
+
+        <h3>Data Science Applications</h3>
+        <ul style="padding-left: 1.25rem; font-size: 0.95rem; color: #cbd5e1;">
+          <li><strong>Z-Score Feature Standardization:</strong> Scaling features to mean = 0, standard deviation = 1: $$z = \frac{x - \mu}{\sigma}$$</li>
+          <li><strong>Loss Functions &amp; Error Metrics:</strong> Roots of variance metrics directly underpin RMSE (Root Mean Squared Error) in regression models.</li>
+          <li><strong>Risk &amp; Volatility Quantification:</strong> In algorithmic finance and A/B testing, standard deviation serves as the default proxy for volatility and statistical noise.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. IQR & Outliers -->
+    <section id="iqr">
+      <div class="section-tag">Module 04 &bull; Robust Statistics</div>
+      <h2>4. Interquartile Range (IQR) &amp; Outliers</h2>
+      <div class="card">
+        <p>
+          The <strong>Interquartile Range (IQR)</strong> measures the spread of the middle 50% of your data. Unlike Range, Variance, and Standard Deviation, IQR is calculated using rank percentiles, making it highly <strong>robust to outliers</strong> and skewed distributions.
+        </p>
+
+        <div class="formula-card">
+          $$\text{IQR} = Q_3 - Q_1$$
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.4rem;">
+            Where \(Q_1\) is the 25th percentile and \(Q_3\) is the 75th percentile.
+          </p>
+        </div>
+
+        <h3>The Tukey Boxplot Outlier Detection Rule</h3>
+        <p>
+          John Tukey established the standard statistical fences to isolate abnormal observations:
+        </p>
+
+        <div class="diagram-viewport">
+          <pre class="ascii-schema">
+      Lower Fence                                                Upper Fence
+   Q1 - 1.5 * IQR                                             Q3 + 1.5 * IQR
+         │                                                           │
+   *     ├───[──────────────────┬─────────────────────]──────────────┤      * *
+(Outlier)   Min                 Q1      Median       Q3             Max  (Outliers)
+                             (25th)     (50th)     (75th)
+                                ├─────── IQR ────────┤
+          </pre>
+        </div>
+
+        <div class="grid-2">
+          <div class="formula-card" style="border-left: 3px solid var(--accent-rose);">
+            <strong style="color: var(--accent-rose);">Lower Boundary Fence</strong>
+            $$\text{Lower Limit} = Q_1 - 1.5 \times \text{IQR}$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem;">Values below this threshold are flagged as outliers.</p>
+          </div>
+          <div class="formula-card" style="border-left: 3px solid var(--accent-rose);">
+            <strong style="color: var(--accent-rose);">Upper Boundary Fence</strong>
+            $$\text{Upper Limit} = Q_3 + 1.5 \times \text{IQR}$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem;">Values above this threshold are flagged as outliers.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary Comparison Table -->
+    <section id="comparison">
+      <div class="section-tag">Module 05 &bull; Synthesis</div>
+      <h2>Comparison Matrix: Which Metric When?</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Formula</th>
+              <th>Units</th>
+              <th>Outlier Sensitivity</th>
+              <th>Best Used When...</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Range</strong></td>
+              <td>\(X_{\text{max}} - X_{\text{min}}\)</td>
+              <td>Original</td>
+              <td><span style="color: var(--accent-rose); font-weight: bold;">Extreme</span></td>
+              <td>Performing quick data ingestion and sanity bounds checking.</td>
+            </tr>
+            <tr>
+              <td><strong>Variance</strong></td>
+              <td>\(\frac{\sum (x_i - \bar{x})^2}{n - 1}\)</td>
+              <td>Squared (\(\text{Unit}^2\))</td>
+              <td><span style="color: var(--accent-rose); font-weight: bold;">High</span></td>
+              <td>Mathematical modeling, ANOVA tests, and derivation of loss functions.</td>
+            </tr>
+            <tr>
+              <td><strong>Standard Deviation</strong></td>
+              <td>\(\sqrt{\text{Variance}}\)</td>
+              <td>Original</td>
+              <td><span style="color: var(--accent-rose); font-weight: bold;">High</span></td>
+              <td>Data is symmetric, normal, and without extreme skewness.</td>
+            </tr>
+            <tr>
+              <td><strong>IQR</strong></td>
+              <td>\(Q_3 - Q_1\)</td>
+              <td>Original</td>
+              <td><span style="color: var(--accent-teal); font-weight: bold;">Resistant (Robust)</span></td>
+              <td>Data is skewed, contains heavy tails, or requires outlier filtering.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Python Lab -->
+    <section id="code-walkthrough">
+      <div class="section-tag">Module 06 &bull; Practical Implementation</div>
+      <h2>Production Python &amp; NumPy/Pandas Lab</h2>
+      <p>
+        Calculate all four dispersion measures and implement automated IQR outlier detection on a sample dataset:
+      </p>
+
+      <div class="code-block">
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+<span class="cm"># Sample dataset: E-commerce order transaction amounts in dollars</span>
+data = np.array([<span class="num">45</span>, <span class="num">52</span>, <span class="num">55</span>, <span class="num">60</span>, <span class="num">62</span>, <span class="num">65</span>, <span class="num">70</span>, <span class="num">72</span>, <span class="num">75</span>, <span class="num">80</span>, <span class="num">240</span>])  <span class="cm"># 240 is an outlier</span>
+
+<span class="cm"># 1. Range</span>
+data_range = np.ptp(data)  <span class="cm"># Peak-to-peak function</span>
+print(<span class="str">f"Range: ${data_range:.2f}"</span>)
+
+<span class="cm"># 2. Sample Variance (ddof=1 applies Bessel's correction: n-1)</span>
+sample_var = np.var(data, ddof=<span class="num">1</span>)
+print(<span class="str">f"Sample Variance: ${sample_var:.2f}"</span>)
+
+<span class="cm"># 3. Sample Standard Deviation</span>
+sample_std = np.std(data, ddof=<span class="num">1</span>)
+print(<span class="str">f"Sample Std Deviation: ${sample_std:.2f}"</span>)
+
+<span class="cm"># 4. Interquartile Range (IQR) and Tukey Outlier Boundaries</span>
+q1 = np.percentile(data, <span class="num">25</span>)
+q3 = np.percentile(data, <span class="num">75</span>)
+iqr = q3 - q1
+
+lower_fence = q1 - (<span class="num">1.5</span> * iqr)
+upper_fence = q3 + (<span class="num">1.5</span> * iqr)
+
+outliers = data[(data &lt; lower_fence) | (data &gt; upper_fence)]
+
+print(<span class="str">f"Q1: ${q1:.2f} | Q3: ${q3:.2f} | IQR: ${iqr:.2f}"</span>)
+print(<span class="str">f"Valid Range Fences: [${lower_fence:.2f}, ${upper_fence:.2f}]"</span>)
+print(<span class="str">f"Identified Outliers: {outliers.tolist()}"</span>)
+      </div>
+    </section>
+
+    <!-- 6. Practice Exercises -->
+    <section id="practice">
+      <div class="section-tag">Module 07 &bull; Practice Exercises</div>
+      <h2>Test Your Knowledge</h2>
+
+      <!-- Question 1 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>1. Manual Calculation Challenge</span>
+          <button class="solution-btn" onclick="toggleSolution('sol1')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          Given the sample dataset: <code>[10, 12, 14, 16, 18]</code>. Calculate the <strong>Range</strong>, <strong>Sample Variance (\(s^2\))</strong>, and <strong>Sample Standard Deviation (\(s\))</strong> step by step.
+        </p>
+        <div id="sol1" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Range</strong></p>
+          $$\text{Range} = 18 - 10 = 8$$
+          
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.75rem;"><strong>Step 2: Sample Mean (\(\bar{x}\))</strong></p>
+          $$\bar{x} = \frac{10 + 12 + 14 + 16 + 18}{5} = \frac{70}{5} = 14$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.75rem;"><strong>Step 3: Squared Deviations \((x_i - \bar{x})^2\)</strong></p>
+          <ul style="padding-left: 1.25rem; font-size: 0.9rem; color: #94a3b8;">
+            <li>\((10 - 14)^2 = (-4)^2 = 16\)</li>
+            <li>\((12 - 14)^2 = (-2)^2 = 4\)</li>
+            <li>\((14 - 14)^2 = (0)^2 = 0\)</li>
+            <li>\((16 - 14)^2 = (2)^2 = 4\)</li>
+            <li>\((18 - 14)^2 = (4)^2 = 16\)</li>
+          </ul>
+          $$\sum (x_i - \bar{x})^2 = 16 + 4 + 0 + 4 + 16 = 40$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.75rem;"><strong>Step 4: Sample Variance (\(n - 1\))</strong></p>
+          $$s^2 = \frac{40}{5 - 1} = \frac{40}{4} = 10$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.75rem;"><strong>Step 5: Sample Standard Deviation</strong></p>
+          $$s = \sqrt{10} \approx 3.162$$
+        </div>
+      </div>
+
+      <!-- Question 2 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>2. Outlier Boundary Detection</span>
+          <button class="solution-btn" onclick="toggleSolution('sol2')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A feature in your dataset has a 25th percentile (\(Q_1\)) of <strong>40</strong> and a 75th percentile (\(Q_3\)) of <strong>90</strong>. A customer transaction arrives with a value of <strong>175</strong>. Determine whether this transaction is considered an outlier according to Tukey's method.
+        </p>
+        <div id="sol2" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Compute IQR</strong></p>
+          $$\text{IQR} = Q_3 - Q_1 = 90 - 40 = 50$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.75rem;"><strong>Step 2: Calculate Upper Fence</strong></p>
+          $$\text{Upper Limit} = Q_3 + (1.5 \times \text{IQR}) = 90 + (1.5 \times 50) = 90 + 75 = 165$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.75rem;"><strong>Step 3: Evaluate Observation</strong></p>
+          <p style="font-size: 0.95rem; color: var(--accent-rose);">
+            Because the transaction value of <strong>175</strong> exceeds the upper fence threshold of <strong>165</strong>, it is flagged as an <strong>outlier</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Question 3 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>3. Conceptual Architecture: Skewed Distributions</span>
+          <button class="solution-btn" onclick="toggleSolution('sol3')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          You are building a salary prediction model for software engineers across tech companies. The data exhibits significant right-skewness (a long tail of executive and high-earner compensation). Would you report Standard Deviation or IQR to describe salary dispersion to stakeholders? Explain why.
+        </p>
+        <div id="sol3" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            You should report the <strong>Interquartile Range (IQR)</strong> paired with the <strong>Median</strong>.
+          </p>
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;">
+            <strong>Reasoning:</strong> In a right-skewed salary distribution, a small number of very high compensation packages inflate both the mean and the standard deviation (due to squaring differences). Standard deviation would overstate the spread typical for the vast majority of engineers. IQR focuses directly on the central 50% of the distribution, providing a realistic, outlier-resistant metric of wage spread.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Data Science Masterclass Series &bull; Interactive Statistics Framework</p>
+  </footer>
+
+  <script>
+    function toggleSolution(id) {
+      const el = document.getElementById(id);
+      const btn = el.previousElementSibling.querySelector('.solution-btn');
+      if (el.style.display === "block") {
+        el.style.display = "none";
+        btn.textContent = "Show Solution";
+      } else {
+        el.style.display = "block";
+        btn.textContent = "Hide Solution";
+      }
+    }
+  </script>
+</body>
+</html>

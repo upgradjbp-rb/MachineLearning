@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Probability Theory: Bayes' Theorem &amp; Probability Distributions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- MathJax for rendering mathematical formulas -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0a0e1a;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1a2333;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(99, 102, 241, 0.4);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      --accent-indigo: #818cf8;
+      --accent-indigo-glow: rgba(99, 102, 241, 0.14);
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #f43f5e;
+      --code-bg: #030712;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 6rem;
+    }
+
+    header {
+      text-align: center;
+      padding: 4.5rem 1.5rem 3rem;
+      background: radial-gradient(circle at 50% 10%, rgba(99, 102, 241, 0.16) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+    }
+
+    .badge.active {
+      border-color: rgba(99, 102, 241, 0.4);
+      color: var(--accent-indigo);
+      background: var(--accent-indigo-glow);
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 820px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .quick-nav {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      color: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+      transform: translateY(-2px);
+    }
+
+    section {
+      margin-top: 4.5rem;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.08);
+      color: var(--accent-indigo);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 1.25rem;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin: 1.75rem 0 0.75rem;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      margin-bottom: 1.75rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent-indigo);
+      background: var(--accent-indigo-glow);
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.75rem 0;
+      font-size: 1.02rem;
+    }
+
+    .callout.amber {
+      border-left-color: var(--accent-amber);
+      background: rgba(251, 191, 36, 0.06);
+    }
+
+    .callout.emerald {
+      border-left-color: var(--accent-emerald);
+      background: rgba(52, 211, 153, 0.06);
+    }
+
+    .callout.cyan {
+      border-left-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .callout.rose {
+      border-left-color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.06);
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin: 1.25rem 0 2rem;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .formula-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.25rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      color: #e2e8f0;
+    }
+
+    .kw { color: #f43f5e; font-weight: 600; }
+    .fn { color: #38bdf8; font-weight: 600; }
+    .str { color: #34d399; }
+    .cm { color: #64748b; font-style: italic; }
+    .num { color: #fbbf24; }
+
+    .diagram-viewport {
+      background: #040711;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 2rem 1.5rem;
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+
+    pre.ascii-schema {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin: 0 auto;
+      display: table;
+      color: #e2e8f0;
+    }
+
+    .qa-box {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      padding: 1.5rem;
+    }
+
+    .qa-header {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .solution-btn {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--accent-indigo);
+      color: var(--accent-indigo);
+      padding: 0.35rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .solution-btn:hover {
+      background: var(--accent-indigo);
+      color: #0a0e1a;
+    }
+
+    .solution-content {
+      display: none;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      margin-top: 5rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .container { padding: 1.5rem 1rem 4rem; }
+      pre.ascii-schema { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge-bar">
+      <span class="badge active">Statistical Inference &amp; Probability</span>
+      <span class="badge">Bayesian Reasoning</span>
+      <span class="badge">Theoretical Modeling</span>
+    </div>
+    <h1>Bayes' Theorem &amp; Probability Distributions</h1>
+    <p class="subtitle">
+      A comprehensive deep-dive into Bayesian probability updating and three fundamental statistical distributions: Normal (Gaussian), Binomial, and Poisson.
+    </p>
+    <div class="quick-nav">
+      <a href="#bayes-theorem" class="nav-btn">1. Bayes' Theorem</a>
+      <a href="#distributions-overview" class="nav-btn">2. Distributions Overview</a>
+      <a href="#binomial" class="nav-btn">3. Binomial Distribution</a>
+      <a href="#poisson" class="nav-btn">4. Poisson Distribution</a>
+      <a href="#normal" class="nav-btn">5. Normal Distribution</a>
+      <a href="#python-lab" class="nav-btn">6. Python Simulation</a>
+      <a href="#practice" class="nav-btn">7. Practice Exercises</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. Bayes' Theorem -->
+    <section id="bayes-theorem">
+      <div class="section-tag">Module 01 &bull; Conditional Inference</div>
+      <h2>1. Bayes' Theorem: Updating Beliefs Under Evidence</h2>
+      <div class="card">
+        <p>
+          <strong>Bayes' Theorem</strong> is a principled mathematical framework for updating our degree of belief in a hypothesis \(H\) after observing empirical data or evidence \(E\).
+        </p>
+
+        <div class="formula-card">
+          $$\overbrace{P(H \mid E)}^{\text{Posterior}} = \frac{\overbrace{P(E \mid H)}^{\text{Likelihood}} \times \overbrace{P(H)}^{\text{Prior}}}{\underbrace{P(E)}_{\text{Marginal Evidence}}}$$
+        </div>
+
+        <div class="grid-2">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-cyan);">Prior Probability \(P(H)\)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              Our initial baseline belief in the hypothesis before observing new evidence (e.g., base conversion rate or disease prevalence).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-emerald);">Likelihood \(P(E \mid H)\)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              The probability that the observed evidence occurs assuming the hypothesis is true (e.g., true positive rate).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-amber);">Marginal Evidence \(P(E)\)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              The total probability of observing the evidence across all scenarios (Law of Total Probability):
+              $$P(E) = P(E \mid H)P(H) + P(E \mid H')P(H')$$
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-indigo);">Posterior Probability \(P(H \mid E)\)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              The revised probability of the hypothesis after observing evidence \(E\).
+            </p>
+          </div>
+        </div>
+
+        <div class="callout rose">
+          <strong>The Base Rate Fallacy in Anomaly Detection:</strong><br>
+          Suppose an intrusion detection system has a 99% true-positive rate (\(P(Alert \mid Attack) = 0.99\)) and a 1% false-positive rate (\(P(Alert \mid Normal) = 0.01\)). If malicious attacks account for only 0.1% of all traffic (\(P(Attack) = 0.001\)):
+          $$P(Alert) = (0.99 \times 0.001) + (0.01 \times 0.999) = 0.00099 + 0.00999 = 0.01098$$
+          $$P(Attack \mid Alert) = \frac{0.00099}{0.01098} \approx \mathbf{9.02\%}$$
+          Even with a 99% accurate detector, only 9.02% of alerts represent true attacks because normal traffic heavily dominates the baseline sample space.
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Distributions Overview -->
+    <section id="distributions-overview">
+      <div class="section-tag">Module 02 &bull; Random Variables</div>
+      <h2>2. Probability Distributions: Discrete vs. Continuous</h2>
+      <div class="card">
+        <p>
+          A <strong>Probability Distribution</strong> is a mathematical function that maps the possible numerical values of a random variable to their respective probabilities.
+        </p>
+
+        <div class="grid-2">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <h4 style="color: var(--accent-amber); margin-bottom: 0.5rem;">Discrete Distributions</h4>
+            <p style="font-size: 0.95rem; color: #cbd5e1;">
+              Random variables that take on countable values (\(k \in \{0, 1, 2, \dots\}\)). Characterized by a <strong>Probability Mass Function (PMF)</strong>, where probabilities at exact points are strictly positive and sum to 1:
+            </p>
+            $$\sum_{k} P(X = k) = 1$$
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0;"><strong>Key Examples:</strong> Binomial, Poisson, Bernoulli, Geometric.</p>
+          </div>
+
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <h4 style="color: var(--accent-cyan); margin-bottom: 0.5rem;">Continuous Distributions</h4>
+            <p style="font-size: 0.95rem; color: #cbd5e1;">
+              Random variables that take on any real value along a continuum (\(x \in \mathbb{R}\)). Characterized by a <strong>Probability Density Function (PDF)</strong>. The probability of an exact single point is zero (\(P(X = c) = 0\)); probabilities are computed over intervals via integrals:
+            </p>
+            $$\int_{-\infty}^{\infty} f(x)\,dx = 1, \quad P(a \le X \le b) = \int_{a}^{b} f(x)\,dx$$
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0;"><strong>Key Examples:</strong> Normal (Gaussian), Exponential, Uniform.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Binomial Distribution -->
+    <section id="binomial">
+      <div class="section-tag">Module 03 &bull; Discrete Bernoulli Trials</div>
+      <h2>3. Binomial Distribution: \(X \sim \text{Bin}(n, p)\)</h2>
+      <div class="card">
+        <p>
+          The <strong>Binomial Distribution</strong> models the total number of successes \(k\) observed across \(n\) independent and identically distributed (i.i.d.) Bernoulli trials, each having a constant probability of success \(p\).
+        </p>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-amber);">Probability Mass Function (PMF)</strong>
+            $$P(X = k) = \binom{n}{k} p^k (1 - p)^{n - k}$$
+            $$\text{where } \binom{n}{k} = \frac{n!}{k!(n - k)!}$$
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-amber);">Mean &amp; Variance</strong>
+            $$\mathbb{E}[X] = \mu = n p$$
+            $$\text{Var}(X) = \sigma^2 = n p (1 - p)$$
+            $$\text{Std Dev } \sigma = \sqrt{n p (1 - p)}$$
+          </div>
+        </div>
+
+        <h3>Core Conditions for a Valid Binomial Experiment (BINS)</h3>
+        <ul style="padding-left: 1.25rem; font-size: 0.95rem; color: #cbd5e1;">
+          <li><strong>B</strong>inary: Each individual trial produces exactly two outcomes (Success or Failure).</li>
+          <li><strong>I</strong>ndependent: The outcome of any single trial does not affect any other trial.</li>
+          <li><strong>N</strong>umber: The total number of trials \(n\) is fixed in advance.</li>
+          <li><strong>S</strong>ame probability: The probability of success \(p\) remains constant across all trials.</li>
+        </ul>
+
+        <div class="callout amber">
+          <strong>Machine Learning Context:</strong> Used in A/B testing conversion analysis (e.g., modeling whether 120 out of 1,000 visitors click a button with a baseline CTR \(p = 0.10\)) and evaluating classification accuracy across test splits.
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Poisson Distribution -->
+    <section id="poisson">
+      <div class="section-tag">Module 04 &bull; Discrete Rate Modeling</div>
+      <h2>4. Poisson Distribution: \(X \sim \text{Pois}(\lambda)\)</h2>
+      <div class="card">
+        <p>
+          The <strong>Poisson Distribution</strong> models the count of occurrences of an event within a fixed, continuous interval of time, area, or volume, given that events arrive independently at a constant average rate \(\lambda\).
+        </p>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-emerald);">Probability Mass Function (PMF)</strong>
+            $$P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}, \quad k \in \{0, 1, 2, \dots\}$$
+            $$\text{where } e \approx 2.71828$$
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-emerald);">Equidispersion Property</strong>
+            $$\mathbb{E}[X] = \mu = \lambda$$
+            $$\text{Var}(X) = \sigma^2 = \lambda$$
+            $$\text{Std Dev } \sigma = \sqrt{\lambda}$$
+          </div>
+        </div>
+
+        <h3>Poisson as the Limiting Case of the Binomial</h3>
+        <p>
+          When the number of trials \(n \to \infty\) and the success probability \(p \to 0\) such that the product \(np = \lambda\) remains constant, the Binomial distribution converges directly into the Poisson distribution:
+        </p>
+        <div class="formula-card">
+          $$\lim_{\substack{n \to \infty \\ p \to 0}} \binom{n}{k} p^k (1 - p)^{n - k} = \frac{\lambda^k e^{-\lambda}}{k!}$$
+        </div>
+
+        <div class="callout emerald">
+          <strong>Machine Learning Context:</strong> Powers Poisson regression for count data (e.g., predicting daily website traffic hits, call center incoming queries, or insurance claim frequencies) where values are strictly non-negative integers.
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Normal Distribution -->
+    <section id="normal">
+      <div class="section-tag">Module 05 &bull; The Gaussian Ideal</div>
+      <h2>5. Normal (Gaussian) Distribution: \(X \sim \mathcal{N}(\mu, \sigma^2)\)</h2>
+      <div class="card">
+        <p>
+          The <strong>Normal Distribution</strong> is a continuous, symmetric, bell-shaped probability distribution defined completely by two parameters: its location/mean \(\mu\) and its scale/standard deviation \(\sigma\).
+        </p>
+
+        <div class="formula-card">
+          <strong style="color: var(--accent-cyan);">Probability Density Function (PDF)</strong>
+          $$f(x) = \frac{1}{\sigma \sqrt{2\pi}} \exp\left( -\frac{1}{2}\left(\frac{x - \mu}{\sigma}\right)^2 \right), \quad x \in (-\infty, \infty)$$
+        </div>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-cyan);">Key Parameters</strong>
+            $$\text{Mean} = \text{Median} = \text{Mode} = \mu$$
+            $$\text{Variance} = \sigma^2, \quad \text{Std Dev} = \sigma$$
+            $$\text{Skewness} = 0, \quad \text{Kurtosis} = 3 \text{ (Mesokurtic)}$$
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-cyan);">Standard Normal (\(Z\)-Score)</strong>
+            $$Z = \frac{X - \mu}{\sigma} \sim \mathcal{N}(0, 1)$$
+            $$f(z) = \frac{1}{\sqrt{2\pi}} e^{-\frac{z^2}{2}}$$
+          </div>
+        </div>
+
+        <div class="diagram-viewport">
+          <pre class="ascii-schema">
+                     THE EMPIRICAL RULE (68 - 95 - 99.7)
+                                      μ
+                                      │
+                                  ┌───┴───┐
+                               ┌──┘       └──┐
+                            ┌──┘             └──┐
+                         ┌──┘                   └──┐
+                      ┌──┘                         └──┐
+                   ┌──┘                               └──┐
+              ─────┴───────┬───────┬───────┬───────┬───────┴─────
+                 μ-3σ     μ-2σ    μ-1σ     μ      μ+1σ    μ+2σ    μ+3σ
+
+              ├──────────── 68.27% ────────┤
+              │      [ μ - 1σ  to  μ + 1σ ]│
+              ├──────────────────── 95.45% ────────────────┤
+              │            [ μ - 2σ  to  μ + 2σ ]          │
+              ├──────────────────────────── 99.73% ────────────────────────┤
+              │                    [ μ - 3σ  to  μ + 3σ ]                  │
+          </pre>
+        </div>
+
+        <h3>The Central Limit Theorem (CLT)</h3>
+        <p>
+          Given independent and identically distributed (i.i.d.) random variables \(X_1, X_2, \dots, X_n\) drawn from <em>any</em> underlying distribution with finite mean \(\mu\) and variance \(\sigma^2\), the distribution of the normalized sample mean converges to a standard normal distribution as the sample size \(n\) grows large (typically \(n \ge 30\)):
+        </p>
+        <div class="formula-card">
+          $$Z = \frac{\bar{X}_n - \mu}{\sigma / \sqrt{n}} \xrightarrow{d} \mathcal{N}(0, 1) \quad \text{as } n \to \infty$$
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Summary Matrix -->
+    <section id="comparison-matrix">
+      <div class="section-tag">Module 06 &bull; Structural Synthesis</div>
+      <h2>Distribution Comparison Matrix</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Distribution</th>
+              <th>Type</th>
+              <th>Support (Domain)</th>
+              <th>Key Parameters</th>
+              <th>Mean (\(\mu\))</th>
+              <th>Variance (\(\sigma^2\))</th>
+              <th>Typical ML / Data Science Application</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Binomial</strong></td>
+              <td>Discrete</td>
+              <td>\(k \in \{0, 1, \dots, n\}\)</td>
+              <td>\(n\) (trials), \(p\) (prob)</td>
+              <td>\(n p\)</td>
+              <td>\(n p (1 - p)\)</td>
+              <td>A/B testing conversions, click-through rates, binary trial modeling</td>
+            </tr>
+            <tr>
+              <td><strong>Poisson</strong></td>
+              <td>Discrete</td>
+              <td>\(k \in \{0, 1, 2, \dots\}\)</td>
+              <td>\(\lambda\) (rate > 0)</td>
+              <td>\(\lambda\)</td>
+              <td>\(\lambda\)</td>
+              <td>Poisson regression, server request arrivals, defect rates</td>
+            </tr>
+            <tr>
+              <td><strong>Normal</strong></td>
+              <td>Continuous</td>
+              <td>\(x \in (-\infty, \infty)\)</td>
+              <td>\(\mu\) (mean), \(\sigma > 0\) (std dev)</td>
+              <td>\(\mu\)</td>
+              <td>\(\sigma^2\)</td>
+              <td>OLS regression residual modeling, feature standardization, CLT inference</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. Python Simulation Lab -->
+    <section id="python-lab">
+      <div class="section-tag">Module 07 &bull; Practical Implementation</div>
+      <h2>Python Implementation &amp; Verification Lab</h2>
+      <p>
+        Compute exact theoretical probabilities and draw empirical samples using <code>scipy.stats</code> and <code>numpy</code>:
+      </p>
+
+      <div class="code-block">
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy <span class="kw">import</span> stats
+
+<span class="cm"># 1. Bayes' Theorem Calculation</span>
+<span class="cm"># Disease diagnostic: P(D)=0.01, P(+|D)=0.99, P(+|D')=0.05</span>
+p_disease = <span class="num">0.01</span>
+p_pos_given_d = <span class="num">0.99</span>
+p_pos_given_healthy = <span class="num">0.05</span>
+
+p_pos = (p_pos_given_d * p_disease) + (p_pos_given_healthy * (<span class="num">1</span> - p_disease))
+p_d_given_pos = (p_pos_given_d * p_disease) / p_pos
+print(<span class="str">f"Bayes' Theorem P(Disease | Positive): {p_d_given_pos:.4%}"</span>)
+
+<span class="cm"># 2. Binomial Distribution: X ~ Bin(n=20, p=0.15)</span>
+<span class="cm"># Exactly 4 successes out of 20 trials</span>
+n, p = <span class="num">20</span>, <span class="num">0.15</span>
+prob_k4 = stats.binom.pmf(k=<span class="num">4</span>, n=n, p=p)
+print(<span class="str">f"Binomial P(X = 4): {prob_k4:.4f}"</span>)
+
+<span class="cm"># 3. Poisson Distribution: X ~ Pois(lambda=5.0)</span>
+<span class="cm"># Exactly 3 requests in a 1-minute window</span>
+lam = <span class="num">5.0</span>
+prob_pois_k3 = stats.poisson.pmf(k=<span class="num">3</span>, mu=lam)
+print(<span class="str">f"Poisson P(X = 3): {prob_pois_k3:.4f}"</span>)
+
+<span class="cm"># 4. Normal Distribution: X ~ N(mu=100, sigma=15)</span>
+<span class="cm"># Cumulative probability P(X <= 115)</span>
+mu, sigma = <span class="num">100</span>, <span class="num">15</span>
+prob_norm_cdf = stats.norm.cdf(<span class="num">115</span>, loc=mu, scale=sigma)
+print(<span class="str">f"Normal P(X <= 115): {prob_norm_cdf:.4f}"</span>)
+      </div>
+    </section>
+
+    <!-- 7. Practice Exercises -->
+    <section id="practice">
+      <div class="section-tag">Module 08 &bull; Mastery Challenges</div>
+      <h2>Practice Problems for Learners</h2>
+
+      <!-- Question 1 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>1. Bayesian Spam Classification</span>
+          <button class="solution-btn" onclick="toggleSolution('sol1')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          In an enterprise mailbox, <strong>25%</strong> of incoming emails are spam (\(P(S) = 0.25\)). The trigger token <em>"crypto"</em> appears in <strong>60%</strong> of spam emails (\(P(W \mid S) = 0.60\)), but appears in only <strong>2%</strong> of legitimate emails (\(P(W \mid S') = 0.02\)). If an email arrives containing the word <em>"crypto"</em>, calculate the posterior probability \(P(S \mid W)\) that the email is spam.
+        </p>
+        <div id="sol1" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Compute Total Evidence \(P(W)\)</strong></p>
+          $$P(W) = P(W \mid S)P(S) + P(W \mid S')P(S')$$
+          $$P(W) = (0.60 \times 0.25) + (0.02 \times 0.75) = 0.150 + 0.015 = 0.165$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.75rem;"><strong>Step 2: Compute Posterior via Bayes' Theorem</strong></p>
+          $$P(S \mid W) = \frac{P(W \mid S)P(S)}{P(W)} = \frac{0.150}{0.165} = \frac{10}{11} \approx \mathbf{0.9091 \implies 90.91\%}$$
+        </div>
+      </div>
+
+      <!-- Question 2 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>2. Binomial Quality Assurance</span>
+          <button class="solution-btn" onclick="toggleSolution('sol2')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A microchip manufacturing plant produces defective units with probability \(p = 0.02\). A quality control inspector samples \(n = 10\) chips at random. What is the exact probability that <strong>at most 1</strong> chip in the batch is defective (\(P(X \le 1)\))?
+        </p>
+        <div id="sol2" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Formula for \(P(X \le 1) = P(X = 0) + P(X = 1)\)</strong></p>
+          $$P(X = 0) = \binom{10}{0} (0.02)^0 (0.98)^{10} = 1 \times 1 \times (0.98)^{10} \approx 0.8171$$
+          $$P(X = 1) = \binom{10}{1} (0.02)^1 (0.98)^9 = 10 \times 0.02 \times (0.98)^9 \approx 0.20 \times 0.8337 \approx 0.1667$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.75rem;"><strong>Step 2: Sum the Mutually Exclusive Probabilities</strong></p>
+          $$P(X \le 1) = 0.8171 + 0.1667 = \mathbf{0.9838 \implies 98.38\%}$$
+        </div>
+      </div>
+
+      <!-- Question 3 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>3. Poisson Server Request Flow</span>
+          <button class="solution-btn" onclick="toggleSolution('sol3')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          An API microservice receives incoming webhooks at an average rate of \(\lambda = 3\) requests per second. Assuming webhook arrivals follow a Poisson process, calculate the probability that the server receives <strong>zero</strong> requests during a given 1-second interval.
+        </p>
+        <div id="sol3" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Poisson PMF for \(k = 0\):</strong></p>
+          $$P(X = 0) = \frac{\lambda^0 e^{-\lambda}}{0!} = \frac{3^0 e^{-3}}{1} = e^{-3}$$
+          $$P(X = 0) = \frac{1}{e^3} \approx \frac{1}{20.0855} \approx \mathbf{0.0498 \implies 4.98\%}$$
+        </div>
+      </div>
+
+      <!-- Question 4 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>4. Normal Distribution Z-Score Standardization</span>
+          <button class="solution-btn" onclick="toggleSolution('sol4')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          User session durations on a website are normally distributed with a mean of \(\mu = 300\) seconds and a standard deviation of \(\sigma = 50\) seconds. Using the Empirical Rule, between what two duration bounds do approximately <strong>95%</strong> of all session times fall?
+        </p>
+        <div id="sol4" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Empirical Rule for 95% Coverage:</strong></p>
+          $$\text{Interval} = [\mu - 2\sigma, \; \mu + 2\sigma]$$
+          $$\text{Lower Bound} = 300 - 2(50) = 300 - 100 = \mathbf{200 \text{ seconds}}$$
+          $$\text{Upper Bound} = 300 + 2(50) = 300 + 100 = \mathbf{400 \text{ seconds}}$$
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem;">
+            Approximately 95% of all users spend between 200 and 400 seconds on the website.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Probability Theory &amp; Statistical Modeling &bull; Interactive Educational Framework</p>
+  </footer>
+
+  <script>
+    function toggleSolution(id) {
+      const el = document.getElementById(id);
+      const btn = el.previousElementSibling.querySelector('.solution-btn');
+      if (el.style.display === "block") {
+        el.style.display = "none";
+        btn.textContent = "Show Solution";
+      } else {
+        el.style.display = "block";
+        btn.textContent = "Hide Solution";
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>p-Value, Statistical Significance &amp; Statistical Thinking for ML</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- MathJax for mathematical notation -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0a0e1a;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1a2333;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(244, 63, 94, 0.4);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+
+      --accent-rose: #f43f5e;
+      --accent-rose-glow: rgba(244, 63, 94, 0.14);
+      --accent-cyan: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --accent-indigo: #818cf8;
+      --code-bg: #030712;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 6rem;
+    }
+
+    header {
+      text-align: center;
+      padding: 4.5rem 1.5rem 3rem;
+      background: radial-gradient(circle at 50% 10%, rgba(244, 63, 94, 0.16) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+    }
+
+    .badge.active {
+      border-color: rgba(244, 63, 94, 0.4);
+      color: var(--accent-rose);
+      background: var(--accent-rose-glow);
+    }
+
+    h1 {
+      font-size: clamp(2.3rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #f43f5e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 820px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .quick-nav {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      color: var(--accent-rose);
+      border-color: var(--accent-rose);
+      transform: translateY(-2px);
+    }
+
+    section {
+      margin-top: 4.5rem;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      background: rgba(244, 63, 94, 0.08);
+      color: var(--accent-rose);
+      border: 1px solid rgba(244, 63, 94, 0.25);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 1.25rem;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin: 1.75rem 0 0.75rem;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      margin-bottom: 1.75rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent-rose);
+      background: var(--accent-rose-glow);
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.75rem 0;
+      font-size: 1.02rem;
+    }
+
+    .callout.amber {
+      border-left-color: var(--accent-amber);
+      background: rgba(251, 191, 36, 0.06);
+    }
+
+    .callout.cyan {
+      border-left-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .callout.emerald {
+      border-left-color: var(--accent-emerald);
+      background: rgba(52, 211, 153, 0.06);
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin: 1.25rem 0 2rem;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .formula-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.25rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      color: #e2e8f0;
+    }
+
+    .kw { color: #f43f5e; font-weight: 600; }
+    .fn { color: #38bdf8; font-weight: 600; }
+    .str { color: #34d399; }
+    .cm { color: #64748b; font-style: italic; }
+    .num { color: #fbbf24; }
+
+    .diagram-viewport {
+      background: #040711;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 2rem 1.5rem;
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+
+    pre.ascii-schema {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin: 0 auto;
+      display: table;
+      color: #e2e8f0;
+    }
+
+    .qa-box {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      padding: 1.5rem;
+    }
+
+    .qa-header {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .solution-btn {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--accent-rose);
+      color: var(--accent-rose);
+      padding: 0.35rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .solution-btn:hover {
+      background: var(--accent-rose);
+      color: #0a0e1a;
+    }
+
+    .solution-content {
+      display: none;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      margin-top: 5rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .container { padding: 1.5rem 1rem 4rem; }
+      pre.ascii-schema { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge-bar">
+      <span class="badge active">Machine Learning Rigor</span>
+      <span class="badge">Inferential Statistics</span>
+      <span class="badge">A/B Testing &amp; Validation</span>
+    </div>
+    <h1>p-Value, Statistical Significance &amp; ML Thinking</h1>
+    <p class="subtitle">
+      Demystify the most misunderstood metric in empirical science. Learn what a p-value is (and isn't), avoid p-hacking, and cultivate rigorous statistical thinking across the machine learning lifecycle.
+    </p>
+    <div class="quick-nav">
+      <a href="#p-value-definition" class="nav-btn">1. What is a p-Value?</a>
+      <a href="#misconceptions" class="nav-btn">2. Critical Myths</a>
+      <a href="#significance-vs-effect" class="nav-btn">3. Significance vs. Effect Size</a>
+      <a href="#ml-thinking" class="nav-btn">4. Statistical Thinking in ML</a>
+      <a href="#p-hacking" class="nav-btn">5. Multiple Testing &amp; P-Hacking</a>
+      <a href="#python-lab" class="nav-btn">6. Python Verification</a>
+      <a href="#practice" class="nav-btn">7. Practice Exercises</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. What is a p-Value? -->
+    <section id="p-value-definition">
+      <div class="section-tag">Module 01 &bull; Conceptual Precision</div>
+      <h2>1. Defining the p-Value</h2>
+      <div class="card">
+        <p>
+          Formally, a <strong>p-value</strong> is the conditional probability of obtaining a test statistic at least as extreme as the one observed in your sample data, <strong>assuming that the null hypothesis (\(H_0\)) is completely true</strong>.
+        </p>
+
+        <div class="formula-card">
+          $$p\text{-value} = P\left(|T| \ge |t_{\text{observed}}| \;\middle|\; H_0 \text{ is true}\right)$$
+        </div>
+
+        <p>
+          It quantifies compatibility between your sample data and the null hypothesis. A smaller p-value signifies that your observed data would be extraordinarily rare if random sampling variation alone were at play.
+        </p>
+
+        <div class="diagram-viewport">
+          <pre class="ascii-schema">
+                         SAMPLING DISTRIBUTION UNDER NULL HYPOTHESIS H₀
+                                        (No real effect)
+                                               │
+                                           ┌───┴───┐
+                                        ┌──┘       └──┐
+                                     ┌──┘             └──┐
+                                  ┌──┘                   └──┐
+                               ┌──┘                         └──┐
+              ──────────────┬──┘                               └──┬──────────────
+                     -t_obs │                                     │ +t_obs
+                            │                                     │
+                 Left Tail  │                                     │ Right Tail
+              ░░░░░░░░░░░░░░│                                     │░░░░░░░░░░░░░░░
+              [Extreme Area]                                       [Extreme Area]
+
+              TOTAL SHADED PROBABILITY MASS = TWO-TAILED p-VALUE
+          </pre>
+        </div>
+
+        <div class="grid-2">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-rose);">Small p-Value (\(p \le \alpha\))</strong>
+            <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.4rem; margin-bottom: 0;">
+              Data is highly surprising under \(H_0\). We reject the null hypothesis and declare the result <strong>statistically significant</strong> at threshold \(\alpha\).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-cyan);">Large p-Value (\(p > \alpha\))</strong>
+            <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.4rem; margin-bottom: 0;">
+              Data is consistent with random chance fluctuations under \(H_0\). We <strong>fail to reject</strong> the null hypothesis (absence of evidence is not evidence of absence).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Critical Misconceptions -->
+    <section id="misconceptions">
+      <div class="section-tag">Module 02 &bull; The ASA Statement on p-Values</div>
+      <h2>2. What a p-Value is NOT (Critical Fallacies)</h2>
+      <div class="card">
+        <p>
+          In 2016, the American Statistical Association (ASA) published an official warning addressing rampant misinterpretations of statistical significance across industry and academia:
+        </p>
+
+        <div class="callout rose">
+          <strong>❌ Fallacy 1: "The p-value is the probability that the null hypothesis is true."</strong><br>
+          <em>Correction:</em> The p-value is \(P(\text{Data} \mid H_0)\), <strong>not</strong> \(P(H_0 \mid \text{Data})\). Computing the probability of a hypothesis requires Bayesian priors:
+          $$P(H_0 \mid \text{Data}) = \frac{P(\text{Data} \mid H_0)P(H_0)}{P(\text{Data})}$$
+        </div>
+
+        <div class="callout amber">
+          <strong>❌ Fallacy 2: "A p-value of 0.05 means there is a 95% chance the experiment will replicate."</strong><br>
+          <em>Correction:</em> The p-value varies randomly across repeated samples. The probability of replication depends heavily on statistical power (\(1 - \beta\)) and true underlying effect size.
+        </div>
+
+        <div class="callout cyan">
+          <strong>❌ Fallacy 3: "p > 0.05 proves that the null hypothesis is true (no effect exists)."</strong><br>
+          <em>Correction:</em> A high p-value simply indicates that your sample size or signal-to-noise ratio was insufficient to rule out chance. Never conclude that groups are identical solely because \(p > 0.05\).
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Significance vs. Practical Effect Size -->
+    <section id="significance-vs-effect">
+      <div class="section-tag">Module 03 &bull; Substantive Importance</div>
+      <h2>3. Statistical Significance vs. Practical Significance</h2>
+      <div class="card">
+        <p>
+          In modern big data and machine learning environments, datasets frequently contain millions of rows (\(N \ge 10^6\)). As sample size grows arbitrarily large, standard error shrinks toward zero:
+        </p>
+        <div class="formula-card">
+          $$SE = \frac{s}{\sqrt{N}} \xrightarrow{N \to \infty} 0 \implies t = \frac{\bar{x} - \mu_0}{SE} \xrightarrow{N \to \infty} \infty \implies p\text{-value} \approx 0.00000$$
+        </div>
+        <p>
+          With large samples, <strong>microscopic, completely meaningless differences become statistically significant</strong> (\(p < 0.001\)). Statistical significance asks <em>"Is there an effect different from zero?"</em> while practical significance asks <em>"Does the magnitude of this effect actually matter to the business?"</em>
+        </p>
+
+        <div class="grid-2">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-rose);">Statistical Metric: p-Value</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              Confirms non-randomness. Heavily sensitive to sample size \(N\). A 0.001% increase in conversion rate on 10,000,000 visitors will yield \(p < 0.0001\).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-emerald);">Practical Metric: Effect Size (e.g., Cohen's d)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              Measures the substantive magnitude of the difference independent of \(N\):
+              $$d = \frac{\bar{x}_1 - \bar{x}_2}{s_{\text{pooled}}}$$
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Statistical Thinking in ML -->
+    <section id="ml-thinking">
+      <div class="section-tag">Module 04 &bull; Machine Learning Integration</div>
+      <h2>4. Statistical Thinking Across the ML Lifecycle</h2>
+      <div class="card">
+        <p>
+          Machine learning without statistical thinking leads to overfitted pipelines, spurious correlations, and flawed deployment decisions:
+        </p>
+
+        <div class="grid-3">
+          <div class="card" style="margin: 0; background: var(--bg-surface-alt);">
+            <h4 style="color: var(--accent-cyan); margin-bottom: 0.5rem;">1. Feature Selection</h4>
+            <p style="font-size: 0.9rem; color: #cbd5e1; margin-bottom: 0;">
+              Evaluating regression coefficient p-values (Wald tests) and ANOVA F-tests prevents injecting noise features that appear predictive purely due to random chance correlations.
+            </p>
+          </div>
+          <div class="card" style="margin: 0; background: var(--bg-surface-alt);">
+            <h4 style="color: var(--accent-amber); margin-bottom: 0.5rem;">2. Model Comparison</h4>
+            <p style="font-size: 0.9rem; color: #cbd5e1; margin-bottom: 0;">
+              Is Model B's F1-score of 0.884 genuinely superior to Model A's 0.881, or is it sampling noise? Use paired tests (e.g., 5x2cv paired t-test or McNemar's test) before shipping.
+            </p>
+          </div>
+          <div class="card" style="margin: 0; background: var(--bg-surface-alt);">
+            <h4 style="color: var(--accent-emerald); margin-bottom: 0.5rem;">3. Data Drift Detection</h4>
+            <p style="font-size: 0.9rem; color: #cbd5e1; margin-bottom: 0;">
+              Monitor production serving distributions using Kolmogorov-Smirnov (KS) tests or Population Stability Index (PSI) to detect covariate shift before model metrics collapse.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Multiple Testing & P-Hacking -->
+    <section id="p-hacking">
+      <div class="section-tag">Module 05 &bull; Multiple Testing Dilemmas</div>
+      <h2>5. The Multiple Testing Problem &amp; p-Hacking</h2>
+      <div class="card">
+        <p>
+          If you test 100 completely random, unrelated noise features against a target variable at \(\alpha = 0.05\), the expected number of purely coincidental "statistically significant" features is:
+        </p>
+        <div class="formula-card">
+          $$\mathbb{E}[\text{False Positives}] = 100 \times 0.05 = \mathbf{5 \text{ Spurious Discoveries}}$$
+        </div>
+        <p>
+          <strong>p-Hacking (Data Dredging):</strong> Continually slicing sub-cohorts, testing multiple target metrics, or collecting sample data until \(p < 0.05\) surfaces by chance.
+        </p>
+
+        <h3>Correction Methods</h3>
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-rose);">Bonferroni Correction (Conservative)</strong>
+            $$\alpha_{\text{adjusted}} = \frac{\alpha}{m}$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem;">
+              Guarantees Family-Wise Error Rate (FWER) \(\le \alpha\) across \(m\) tests.
+            </p>
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-cyan);">Benjamini-Hochberg (FDR Control)</strong>
+            $$p_{(i)} \le \frac{i}{m} Q$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem;">
+              Controls False Discovery Rate (FDR). Standard for high-dimensional feature evaluation.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Python Lab -->
+    <section id="python-lab">
+      <div class="section-tag">Module 06 &bull; Practical Implementation</div>
+      <h2>6. Python Verification Lab: Spurious Significance Simulation</h2>
+      <p>
+        Simulate 1,000 independent A/B tests on identical null distributions to observe the uniform distribution of p-values under \(H_0\) and demonstrate multiple testing inflation:
+      </p>
+
+      <div class="code-block">
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="kw">from</span> statsmodels.stats.multitest <span class="kw">import</span> multipletests
+
+np.random.seed(<span class="num">42</span>)
+
+<span class="cm"># 1. Simulate 1,000 A/B experiments where NO TRUE EFFECT exists (H0 is true)</span>
+n_experiments = <span class="num">1000</span>
+sample_size = <span class="num">100</span>
+p_values = []
+
+<span class="kw">for</span> _ <span class="kw">in</span> range(n_experiments):
+    group_A = np.random.normal(loc=<span class="num">50.0</span>, scale=<span class="num">10.0</span>, size=sample_size)
+    group_B = np.random.normal(loc=<span class="num">50.0</span>, scale=<span class="num">10.0</span>, size=sample_size)  <span class="cm"># Identical parameters</span>
+    _, p_val = stats.ttest_ind(group_A, group_B, equal_var=<span class="kw">True</span>)
+    p_values.append(p_val)
+
+p_values = np.array(p_values)
+
+<span class="cm"># 2. Count naive false positives at alpha = 0.05</span>
+false_positives = (p_values &lt; <span class="num">0.05</span>).sum()
+print(<span class="str">f"Total Experiments Run: {n_experiments}"</span>)
+print(<span class="str">f"Naive Significant Results (False Positives): {false_positives} ({false_positives/n_experiments:.1%})"</span>)
+
+<span class="cm"># 3. Apply Benjamini-Hochberg False Discovery Rate (FDR) control</span>
+reject_fdr, p_adjusted, _, _ = multipletests(p_values, alpha=<span class="num">0.05</span>, method=<span class="str">'fdr_bh'</span>)
+print(<span class="str">f"Significant Discoveries After FDR Control: {reject_fdr.sum()}"</span>)
+<span class="cm"># Output: Correctly filters out all 50 false positives!</span>
+      </div>
+    </section>
+
+    <!-- 7. Practice Exercises -->
+    <section id="practice">
+      <div class="section-tag">Module 07 &bull; Mastery Challenges</div>
+      <h2>7. Practice Problems for Learners</h2>
+
+      <!-- Question 1 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>1. Diagnosing A/B Test Results with Huge Sample Size</span>
+          <button class="solution-btn" onclick="toggleSolution('sol1')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          An A/B test run on \(N = 2,000,000\) users shows that Variant B increased checkout conversion rate from 5.00% to 5.03% with a p-value of \(p = 0.0004\). The engineering lead argues that because \(p < 0.001\), the new variant represents a major technological breakthrough. Evaluate this claim from a statistical thinking perspective.
+        </p>
+        <div id="sol1" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            <strong>Evaluation: The lead has confused statistical significance with practical significance.</strong>
+          </p>
+          <ul style="padding-left: 1.25rem; font-size: 0.9rem; color: #cbd5e1; margin-top: 0.5rem;">
+            <li><strong>Tiny Standard Error:</strong> With \(N = 2,000,000\), the standard error is minute, enabling the test to detect an absolute lift of only \(0.03\%\) with extreme statistical confidence.</li>
+            <li><strong>Substantive Business Value:</strong> An absolute gain of \(0.03\%\) (relative lift of \(0.6\%\)) might fail to offset the server hosting costs, maintenance complexity, or operational risks of deploying Variant B. Decisions must balance effect size and business ROI, not just low p-values.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Question 2 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>2. Bonferroni Correction for Multiple Metric Monitoring</span>
+          <button class="solution-btn" onclick="toggleSolution('sol2')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A machine learning monitoring system tracks 20 separate feature drift tests concurrently every hour at an overall family-wise significance level of \(\alpha = 0.05\). Calculate the Bonferroni-adjusted alpha threshold required for each individual feature test to fire an automated alert.
+        </p>
+        <div id="sol2" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Bonferroni Formula:</strong></p>
+          $$\alpha_{\text{adjusted}} = \frac{\alpha}{m} = \frac{0.05}{20} = \mathbf{0.0025}$$
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem;">
+            An individual feature test must achieve \(p \le 0.0025\) before triggering a drift alert, preventing false alarm fatigue.
+          </p>
+        </div>
+      </div>
+
+      <!-- Question 3 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>3. What Does a High p-Value Imply?</span>
+          <button class="solution-btn" onclick="toggleSolution('sol3')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A candidate model's accuracy improvement yields a p-value of \(p = 0.28\). A junior data scientist states: <em>"We have verified that the two models perform identically."</em> Is this statement statistically accurate? Explain why or why not.
+        </p>
+        <div id="sol3" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            <strong>No, the statement is inaccurate.</strong>
+          </p>
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;">
+            A p-value of 0.28 means the observed sample performance difference could easily occur under the null hypothesis (due to random cross-validation split variability). It does <strong>not</strong> prove the models are identical; it simply means the test lacked statistical power or sample size to detect a difference if one existed. In statistics, we never <em>accept</em> the null hypothesis; we only <em>fail to reject</em> it.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Statistical Thinking for Machine Learning &bull; Interactive Educational Framework</p>
+  </footer>
+
+  <script>
+    function toggleSolution(id) {
+      const el = document.getElementById(id);
+      const btn = el.previousElementSibling.querySelector('.solution-btn');
+      if (el.style.display === "block") {
+        el.style.display = "none";
+        btn.textContent = "Show Solution";
+      } else {
+        el.style.display = "block";
+        btn.textContent = "Hide Solution";
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hypothesis Testing Masterclass: Z-Test &amp; T-Test</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- MathJax for rendering formulas -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0a0e1a;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1a2333;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(14, 165, 233, 0.4);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      --accent-sky: #38bdf8;
+      --accent-sky-glow: rgba(56, 189, 248, 0.14);
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #f43f5e;
+      --code-bg: #030712;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 6rem;
+    }
+
+    header {
+      text-align: center;
+      padding: 4.5rem 1.5rem 3rem;
+      background: radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.16) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+    }
+
+    .badge.active {
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--accent-sky);
+      background: var(--accent-sky-glow);
+    }
+
+    h1 {
+      font-size: clamp(2.3rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 820px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .quick-nav {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      color: var(--accent-sky);
+      border-color: var(--accent-sky);
+      transform: translateY(-2px);
+    }
+
+    section {
+      margin-top: 4.5rem;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--accent-sky);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 1.25rem;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin: 1.75rem 0 0.75rem;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      margin-bottom: 1.75rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent-sky);
+      background: var(--accent-sky-glow);
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.75rem 0;
+      font-size: 1.02rem;
+    }
+
+    .callout.amber {
+      border-left-color: var(--accent-amber);
+      background: rgba(251, 191, 36, 0.06);
+    }
+
+    .callout.emerald {
+      border-left-color: var(--accent-emerald);
+      background: rgba(52, 211, 153, 0.06);
+    }
+
+    .callout.rose {
+      border-left-color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.06);
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin: 1.25rem 0 2rem;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .formula-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.25rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      color: #e2e8f0;
+    }
+
+    .kw { color: #f43f5e; font-weight: 600; }
+    .fn { color: #38bdf8; font-weight: 600; }
+    .str { color: #34d399; }
+    .cm { color: #64748b; font-style: italic; }
+    .num { color: #fbbf24; }
+
+    .diagram-viewport {
+      background: #040711;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 2rem 1.5rem;
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+
+    pre.ascii-schema {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin: 0 auto;
+      display: table;
+      color: #e2e8f0;
+    }
+
+    .qa-box {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      padding: 1.5rem;
+    }
+
+    .qa-header {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .solution-btn {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--accent-sky);
+      color: var(--accent-sky);
+      padding: 0.35rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .solution-btn:hover {
+      background: var(--accent-sky);
+      color: #0a0e1a;
+    }
+
+    .solution-content {
+      display: none;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      margin-top: 5rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .container { padding: 1.5rem 1rem 4rem; }
+      pre.ascii-schema { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge-bar">
+      <span class="badge active">Statistical Inference</span>
+      <span class="badge">A/B Testing</span>
+      <span class="badge">Experimental Design</span>
+    </div>
+    <h1>Hypothesis Testing (Z-Test &amp; T-Test)</h1>
+    <p class="subtitle">
+      Separate true statistical signals from random noise. Master null hypotheses, error types, standard errors, critical regions, and the exact mechanics of Z-tests and Student's T-tests.
+    </p>
+    <div class="quick-nav">
+      <a href="#core-framework" class="nav-btn">1. Core Framework</a>
+      <a href="#decision-matrix" class="nav-btn">2. Errors &amp; Power</a>
+      <a href="#selection-guide" class="nav-btn">3. Z vs. T Decision</a>
+      <a href="#z-test" class="nav-btn">4. The Z-Test</a>
+      <a href="#t-test" class="nav-btn">5. The T-Test</a>
+      <a href="#python-lab" class="nav-btn">6. Python Lab</a>
+      <a href="#practice" class="nav-btn">7. Practice Exercises</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. Core Framework -->
+    <section id="core-framework">
+      <div class="section-tag">Module 01 &bull; Foundations</div>
+      <h2>1. The Hypothesis Testing Framework</h2>
+      <div class="card">
+        <p>
+          Hypothesis testing is an inferential methodology used to determine whether sample data provides sufficient empirical evidence to reject a predefined assertion about a broader population.
+        </p>
+
+        <div class="grid-2">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-amber);">Null Hypothesis (\(H_0\))</strong>
+            <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.4rem; margin-bottom: 0;">
+              The default assumption that there is <strong>no effect</strong>, no difference, or that a parameter equals a baseline benchmark value:
+              $$H_0: \mu = \mu_0 \quad \text{or} \quad H_0: \mu_1 - \mu_2 = 0$$
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-sky);">Alternative Hypothesis (\(H_a\) or \(H_1\))</strong>
+            <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.4rem; margin-bottom: 0;">
+              The claim we seek empirical evidence to substantiate:
+              <br>&bull; Two-tailed: \(H_a: \mu \neq \mu_0\) (Non-directional difference)
+              <br>&bull; Right-tailed: \(H_a: \mu > \mu_0\) (Statistically greater)
+              <br>&bull; Left-tailed: \(H_a: \mu < \mu_0\) (Statistically smaller)
+            </p>
+          </div>
+        </div>
+
+        <div class="formula-card">
+          <strong style="color: var(--text-main);">The Decision Rule via \(p\)-Value</strong>
+          <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0.5rem 0;">
+            The \(p\)-value is the probability of observing a test statistic at least as extreme as the one calculated from sample data, assuming the null hypothesis is true.
+          </p>
+          $$\text{If } p \le \alpha \implies \mathbf{\text{Reject } H_0 \text{ (Statistically Significant Effect)}}$$
+          $$\text{If } p > \alpha \implies \mathbf{\text{Fail to Reject } H_0 \text{ (Insufficient Evidence)}}$$
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Decision Matrix & Errors -->
+    <section id="decision-matrix">
+      <div class="section-tag">Module 02 &bull; Risk Calibration</div>
+      <h2>2. Type I, Type II Errors &amp; Statistical Power</h2>
+      <div class="card">
+        <p>
+          Because we make inferences from finite samples rather than exhaustive census records, decisions inherently risk statistical errors:
+        </p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>True Reality \ Action Taken</th>
+                <th>Fail to Reject \(H_0\)</th>
+                <th>Reject \(H_0\) in Favor of \(H_a\)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>\(H_0\) is True (No Effect)</strong></td>
+                <td><span style="color: var(--accent-emerald); font-weight: bold;">Correct Decision</span> (\(1 - \alpha\))<br><small style="color: var(--text-muted);">True Negative Rate</small></td>
+                <td><span style="color: var(--accent-rose); font-weight: bold;">Type I Error (\(\alpha\))</span><br><small style="color: var(--text-muted);">False Alarm (False Positive)</small></td>
+              </tr>
+              <tr>
+                <td><strong>\(H_0\) is False (Real Effect Exists)</strong></td>
+                <td><span style="color: var(--accent-amber); font-weight: bold;">Type II Error (\(\beta\))</span><br><small style="color: var(--text-muted);">Missed Opportunity (False Negative)</small></td>
+                <td><span style="color: var(--accent-sky); font-weight: bold;">Statistical Power (\(1 - \beta\))</span><br><small style="color: var(--text-muted);">True Detection (True Positive)</small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout rose">
+          <strong>The Significance Level (\(\alpha\)):</strong> The pre-committed threshold of acceptable Type I error risk (commonly \(\alpha = 0.05\) or \(5\%\)). Setting \(\alpha = 0.05\) means you tolerate a 5% chance of falsely concluding an ineffective treatment or variant worked.
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Selection Guide -->
+    <section id="selection-guide">
+      <div class="section-tag">Module 03 &bull; Architectural Routing</div>
+      <h2>3. Choosing Between Z-Test and T-Test</h2>
+      <div class="card">
+        <p>
+          Selecting the correct parametric hypothesis test depends on two primary criteria: knowledge of the true population standard deviation (\(\sigma\)) and sample size (\(n\)).
+        </p>
+
+        <div class="diagram-viewport">
+          <pre class="ascii-schema">
+                       IS THE POPULATION STD DEV (σ) KNOWN?
+                                     │
+                     ┌───────────────┴───────────────┐
+                     ▼                               ▼
+                   [YES]                            [NO]
+                     │                               │
+             Use standard Z-Test                     │
+                     │                     IS THE SAMPLE SIZE n ≥ 30?
+                     │                               │
+                     │                 ┌─────────────┴─────────────┐
+                     │                 ▼                           ▼
+                     │               [YES]                        [NO]
+                     │                 │                           │
+                     │         T-Test Preferred*          T-Test Mandatory
+                     │     (Z-test approximation valid) (Requires near-normal data)
+                     │                 │                           │
+                     ▼                 ▼                           ▼
+               Z-Distribution      t-Distribution              t-Distribution
+               (Fixed thin tails)  (df = n - 1)                (Heavy fat tails)
+          </pre>
+        </div>
+
+        <div class="callout amber">
+          <strong>Modern Computational Practice:</strong> In modern data science stacks (e.g., Python <code>scipy.stats</code>, R), a <strong>T-test is the default standard for means whenever \(\sigma\) is unknown</strong>. Because the Student's \(t\)-distribution naturally converges to the standard normal distribution as sample size grows (\(n \to \infty\)), the \(t\)-test carries no penalty on large samples while avoiding premature assumption errors on smaller cuts.
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. The Z-Test -->
+    <section id="z-test">
+      <div class="section-tag">Module 04 &bull; Large Samples &amp; Known Variances</div>
+      <h2>4. The Z-Test Formulation</h2>
+      <div class="card">
+        <p>
+          The <strong>Z-Test</strong> compares a sample statistic against a known population parameter using the standard normal distribution (\(Z \sim \mathcal{N}(0, 1)\)).
+        </p>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-sky);">1-Sample Z-Test for Means</strong>
+            $$Z = \frac{\bar{x} - \mu_0}{\frac{\sigma}{\sqrt{n}}}$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;">
+              Requires known population \(\sigma\). Standard error: \(SE = \frac{\sigma}{\sqrt{n}}\).
+            </p>
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-sky);">1-Sample Z-Test for Proportions</strong>
+            $$Z = \frac{\hat{p} - p_0}{\sqrt{\frac{p_0(1 - p_0)}{n}}}$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;">
+              Requires \(np_0 \ge 10\) and \(n(1 - p_0) \ge 10\). Sample proportion: \(\hat{p} = \frac{x}{n}\).
+            </p>
+          </div>
+        </div>
+
+        <h3>Critical Values for Common Significance Levels (Two-Tailed)</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Significance Level (\(\alpha\))</th>
+                <th>Confidence Level (\(1 - \alpha\))</th>
+                <th>Tail Probability (\(\alpha / 2\))</th>
+                <th>Critical Boundary (\(\pm Z_{\text{crit}}\))</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>\(0.10\) (10%)</td><td>90%</td><td>0.05</td><td>\(\pm 1.645\)</td></tr>
+              <tr><td>\(0.05\) (5%)</td><td>95%</td><td>0.025</td><td>\(\pm 1.960\)</td></tr>
+              <tr><td>\(0.01\) (1%)</td><td>99%</td><td>0.005</td><td>\(\pm 2.576\)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. The T-Test -->
+    <section id="t-test">
+      <div class="section-tag">Module 05 &bull; Unknown Variances &amp; Real Samples</div>
+      <h2>5. Student's T-Test Family</h2>
+      <div class="card">
+        <p>
+          When the true population variance \(\sigma^2\) is unknown, it must be estimated using the sample variance \(s^2\). This substitution introduces extra sampling uncertainty, modeled using the heavier-tailed <strong>Student's \(t\)-distribution</strong> parameterized by degrees of freedom (\(df\)).
+        </p>
+
+        <!-- A. One Sample -->
+        <h3>A. One-Sample T-Test</h3>
+        <p>Compares a single sample mean against a benchmark hypothesized value (\(\mu_0\)):</p>
+        <div class="formula-card">
+          $$t = \frac{\bar{x} - \mu_0}{\frac{s}{\sqrt{n}}}, \quad df = n - 1, \quad s = \sqrt{\frac{\sum (x_i - \bar{x})^2}{n - 1}}$$
+        </div>
+
+        <!-- B. Two Sample -->
+        <h3>B. Two-Sample Independent T-Test (A/B Testing Standard)</h3>
+        <p>Compares the difference in means between two independent, non-overlapping groups (e.g., Control vs. Variant):</p>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-amber);">Pooled T-Test (Equal Variances)</strong>
+            $$t = \frac{\bar{x}_1 - \bar{x}_2}{s_p \sqrt{\frac{1}{n_1} + \frac{1}{n_2}}}, \quad df = n_1 + n_2 - 2$$
+            $$s_p^2 = \frac{(n_1 - 1)s_1^2 + (n_2 - 1)s_2^2}{n_1 + n_2 - 2}$$
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-emerald);">Welch's T-Test (Unequal Variances — Recommended)</strong>
+            $$t = \frac{\bar{x}_1 - \bar{x}_2}{\sqrt{\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}}}$$
+            $$df \approx \frac{\left(\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}\right)^2}{\frac{(s_1^2 / n_1)^2}{n_1 - 1} + \frac{(s_2^2 / n_2)^2}{n_2 - 1}}$$
+          </div>
+        </div>
+
+        <div class="callout emerald">
+          <strong>Best Practice (Welch's Default):</strong> Do not run pre-tests for equal variance (like Levene's test) followed by pooled tests. In production analytics, <strong>Welch's \(t\)-test should always be the default</strong>: it controls Type I error rates robustly when variances are unequal while sacrificing virtually zero power if variances happen to be identical.
+        </div>
+
+        <!-- C. Paired -->
+        <h3>C. Paired Samples T-Test (Repeated Measures)</h3>
+        <p>
+          Evaluates dependent observations paired on the exact same subjects (e.g., customer metrics Before vs. After a feature launch):
+        </p>
+        <div class="formula-card">
+          $$d_i = x_{i, \text{after}} - x_{i, \text{before}}, \quad t = \frac{\bar{d} - 0}{\frac{s_d}{\sqrt{n}}}, \quad df = n - 1$$
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Python Lab -->
+    <section id="python-lab">
+      <div class="section-tag">Module 06 &bull; Production Code Lab</div>
+      <h2>6. Python Implementation with SciPy &amp; Statsmodels</h2>
+      <p>
+        Run end-to-end hypothesis tests, extracting test statistics and interpreting \(p\)-values:
+      </p>
+
+      <div class="code-block">
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="kw">from</span> statsmodels.stats.weightstats <span class="kw">import</span> ztest
+
+<span class="cm"># Mock A/B experiment data: Page view times (seconds)</span>
+control_group = np.array([<span class="num">19</span>, <span class="num">22</span>, <span class="num">24</span>, <span class="num">25</span>, <span class="num">25</span>, <span class="num">26</span>, <span class="num">28</span>, <span class="num">29</span>, <span class="num">31</span>, <span class="num">34</span>])
+variant_group = np.array([<span class="num">24</span>, <span class="num">26</span>, <span class="num">27</span>, <span class="num">28</span>, <span class="num">29</span>, <span class="num">30</span>, <span class="num">31</span>, <span class="num">33</span>, <span class="num">34</span>, <span class="num">36</span>])
+
+<span class="cm"># 1. One-Sample Z-Test (H0: Control Mean = 25s)</span>
+z_stat, p_val_z = ztest(control_group, value=<span class="num">25</span>)
+print(<span class="str">f"1-Sample Z-Test: Z-stat = {z_stat:.3f}, p-value = {p_val_z:.4f}"</span>)
+
+<span class="cm"># 2. One-Sample T-Test (H0: Control Mean = 25s)</span>
+t_stat_1s, p_val_1s = stats.ttest_1samp(control_group, popmean=<span class="num">25</span>)
+print(<span class="str">f"1-Sample T-Test: t-stat = {t_stat_1s:.3f}, p-value = {p_val_1s:.4f}"</span>)
+
+<span class="cm"># 3. Two-Sample Independent Welch's T-Test (equal_var=False)</span>
+t_stat_welch, p_val_welch = stats.ttest_ind(control_group, variant_group, equal_var=<span class="kw">False</span>)
+print(<span class="str">f"Welch's T-Test:  t-stat = {t_stat_welch:.3f}, p-value = {p_val_welch:.4f}"</span>)
+
+<span class="cm"># 4. Paired T-Test (Pre-treatment vs Post-treatment on same cohorts)</span>
+pre_treatment = np.array([<span class="num">120</span>, <span class="num">115</span>, <span class="num">126</span>, <span class="num">130</span>, <span class="num">118</span>, <span class="num">122</span>])
+post_treatment = np.array([<span class="num">112</span>, <span class="num">108</span>, <span class="num">121</span>, <span class="num">125</span>, <span class="num">110</span>, <span class="num">117</span>])
+t_stat_pair, p_val_pair = stats.ttest_rel(post_treatment, pre_treatment)
+print(<span class="str">f"Paired T-Test:   t-stat = {t_stat_pair:.3f}, p-value = {p_val_pair:.4f}"</span>)
+      </div>
+    </section>
+
+    <!-- 7. Practice Exercises -->
+    <section id="practice">
+      <div class="section-tag">Module 07 &bull; Mastery Challenges</div>
+      <h2>7. Practice Problems for Learners</h2>
+
+      <!-- Question 1 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>1. E-Commerce Checkout Speed (1-Sample Z-Test)</span>
+          <button class="solution-btn" onclick="toggleSolution('sol1')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A payment platform has a historic mean transaction processing time of \(\mu = 4.0\) seconds with a known population standard deviation of \(\sigma = 1.2\) seconds. After an infrastructure update, a random sample of \(n = 36\) transactions yields a sample mean of \(\bar{x} = 3.5\) seconds. At an \(\alpha = 0.05\) significance level, test whether checkout time has significantly decreased (one-tailed test).
+        </p>
+        <div id="sol1" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Formulate Hypotheses</strong></p>
+          $$H_0: \mu = 4.0, \quad H_a: \mu < 4.0 \quad (\text{Left-tailed test})$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 2: Standard Error &amp; Z-Statistic Calculation</strong></p>
+          $$SE = \frac{\sigma}{\sqrt{n}} = \frac{1.2}{\sqrt{36}} = \frac{1.2}{6} = 0.2$$
+          $$Z = \frac{\bar{x} - \mu_0}{SE} = \frac{3.5 - 4.0}{0.2} = \frac{-0.5}{0.2} = -2.50$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 3: Decision &amp; Conclusion</strong></p>
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            For a left-tailed test at \(\alpha = 0.05\), the critical threshold is \(Z_{\text{crit}} = -1.645\). The \(p\)-value is \(P(Z \le -2.50) \approx 0.0062\).
+            <br>Because \(Z = -2.50 < -1.645\) (and \(p = 0.0062 < 0.05\)), we <strong>Reject \(H_0\)</strong>. There is statistically significant evidence that the infrastructure update reduced transaction processing time.
+          </p>
+        </div>
+      </div>
+
+      <!-- Question 2 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>2. A/B Testing Button Redesign (Independent T-Test)</span>
+          <button class="solution-btn" onclick="toggleSolution('sol2')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A product manager runs an A/B test on revenue per visitor. Group A (Control: \(n_1 = 16\)) has \(\bar{x}_1 = \$24.00\) with sample standard deviation \(s_1 = \$4.00\). Group B (Variant: \(n_2 = 16\)) has \(\bar{x}_2 = \$28.00\) with sample standard deviation \(s_2 = \$4.00\). Assuming equal variances, test whether the Variant produces a statistically significant difference at \(\alpha = 0.05\) (two-tailed test).
+        </p>
+        <div id="sol2" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Formulate Hypotheses</strong></p>
+          $$H_0: \mu_1 - \mu_2 = 0, \quad H_a: \mu_1 - \mu_2 \neq 0$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 2: Pooled Variance &amp; Standard Error</strong></p>
+          $$s_p^2 = \frac{(15 \times 16) + (15 \times 16)}{16 + 16 - 2} = \frac{240 + 240}{30} = 16.0 \implies s_p = 4.0$$
+          $$SE = s_p \sqrt{\frac{1}{n_1} + \frac{1}{n_2}} = 4 \times \sqrt{\frac{1}{16} + \frac{1}{16}} = 4 \times \sqrt{0.125} \approx 4 \times 0.3536 = 1.414$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 3: T-Statistic &amp; Decision</strong></p>
+          $$t = \frac{\bar{x}_1 - \bar{x}_2}{SE} = \frac{24 - 28}{1.414} = \frac{-4}{1.414} \approx -2.83$$
+          $$df = 16 + 16 - 2 = 30$$
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            For \(df = 30\) at \(\alpha = 0.05\) (two-tailed), the critical threshold is \(t_{\text{crit}} = \pm 2.042\).
+            <br>Because \(|t| = 2.83 > 2.042\) (and \(p \approx 0.008 < 0.05\)), we <strong>Reject \(H_0\)</strong>. The redesign produces a statistically significant difference in revenue per visitor.
+          </p>
+        </div>
+      </div>
+
+      <!-- Question 3 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>3. Paired Before-and-After Optimization Test</span>
+          <button class="solution-btn" onclick="toggleSolution('sol3')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A machine learning team refactors a recommendation model pipeline. Query latency is measured on the same \(n = 9\) test endpoints before and after optimization. The mean difference is \(\bar{d} = -12\text{ ms}\) (latency decreased) with a sample standard deviation of differences \(s_d = 6\text{ ms}\). At \(\alpha = 0.01\), test if the latency reduction is statistically significant (left-tailed test).
+        </p>
+        <div id="sol3" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Compute Paired T-Statistic</strong></p>
+          $$SE = \frac{s_d}{\sqrt{n}} = \frac{6}{\sqrt{9}} = \frac{6}{3} = 2\text{ ms}$$
+          $$t = \frac{\bar{d} - 0}{SE} = \frac{-12}{2} = -6.00$$
+          $$df = n - 1 = 9 - 1 = 8$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 2: Compare Against Critical Value</strong></p>
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            For \(df = 8\) at \(\alpha = 0.01\) (left-tailed), the critical value is \(t_{\text{crit}} = -2.896\).
+            <br>Because \(t = -6.00 < -2.896\) (and \(p \approx 0.00017 < 0.01\)), we <strong>Reject \(H_0\)</strong>. The optimization achieved a statistically significant reduction in inference latency.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Statistical Inference &amp; Hypothesis Testing &bull; Interactive Educational Framework</p>
+  </footer>
+
+  <script>
+    function toggleSolution(id) {
+      const el = document.getElementById(id);
+      const btn = el.previousElementSibling.querySelector('.solution-btn');
+      if (el.style.display === "block") {
+        el.style.display = "none";
+        btn.textContent = "Show Solution";
+      } else {
+        el.style.display = "block";
+        btn.textContent = "Hide Solution";
+      }
+    }
+  </script>
+</body>
+</html>

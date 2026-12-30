@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Probability &amp; Conditional Probability in Data Science</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- MathJax for rendering mathematical equations -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0a0e1a;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1a2333;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(99, 102, 241, 0.4);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      --accent-indigo: #818cf8;
+      --accent-indigo-glow: rgba(99, 102, 241, 0.14);
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #f43f5e;
+      --code-bg: #030712;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 6rem;
+    }
+
+    header {
+      text-align: center;
+      padding: 4.5rem 1.5rem 3rem;
+      background: radial-gradient(circle at 50% 10%, rgba(99, 102, 241, 0.16) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+    }
+
+    .badge.active {
+      border-color: rgba(99, 102, 241, 0.4);
+      color: var(--accent-indigo);
+      background: var(--accent-indigo-glow);
+    }
+
+    h1 {
+      font-size: clamp(2.3rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 820px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .quick-nav {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      color: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+      transform: translateY(-2px);
+    }
+
+    section {
+      margin-top: 4.5rem;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.08);
+      color: var(--accent-indigo);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 1.25rem;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin: 1.75rem 0 0.75rem;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      margin-bottom: 1.75rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent-indigo);
+      background: var(--accent-indigo-glow);
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.75rem 0;
+      font-size: 1.02rem;
+    }
+
+    .callout.amber {
+      border-left-color: var(--accent-amber);
+      background: rgba(251, 191, 36, 0.06);
+    }
+
+    .callout.emerald {
+      border-left-color: var(--accent-emerald);
+      background: rgba(52, 211, 153, 0.06);
+    }
+
+    .callout.rose {
+      border-left-color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.06);
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin: 1.25rem 0 2rem;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .formula-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.25rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      color: #e2e8f0;
+    }
+
+    .kw { color: #f43f5e; font-weight: 600; }
+    .fn { color: #38bdf8; font-weight: 600; }
+    .str { color: #34d399; }
+    .cm { color: #64748b; font-style: italic; }
+    .num { color: #fbbf24; }
+
+    .diagram-viewport {
+      background: #040711;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 2rem 1.5rem;
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+
+    pre.ascii-schema {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin: 0 auto;
+      display: table;
+      color: #e2e8f0;
+    }
+
+    .qa-box {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      padding: 1.5rem;
+    }
+
+    .qa-header {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .solution-btn {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--accent-indigo);
+      color: var(--accent-indigo);
+      padding: 0.35rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .solution-btn:hover {
+      background: var(--accent-indigo);
+      color: #0a0e1a;
+    }
+
+    .solution-content {
+      display: none;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      margin-top: 5rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .container { padding: 1.5rem 1rem 4rem; }
+      pre.ascii-schema { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge-bar">
+      <span class="badge active">Foundations of Data Science</span>
+      <span class="badge">Bayesian Reasoning</span>
+      <span class="badge">Machine Learning Theory</span>
+    </div>
+    <h1>Probability &amp; Conditional Probability</h1>
+    <p class="subtitle">
+      The mathematical engine of uncertainty. Master sample spaces, marginal vs. joint events, the mechanics of condition conditioning, Bayes' Theorem, and Naive Bayes modeling.
+    </p>
+    <div class="quick-nav">
+      <a href="#core-concepts" class="nav-btn">1. Probability Basics</a>
+      <a href="#joint-marginal" class="nav-btn">2. Joint &amp; Marginal</a>
+      <a href="#conditional" class="nav-btn">3. Conditional Probability</a>
+      <a href="#bayes-theorem" class="nav-btn">4. Bayes' Theorem</a>
+      <a href="#ml-applications" class="nav-btn">5. Machine Learning Roles</a>
+      <a href="#python-lab" class="nav-btn">6. Python Simulation</a>
+      <a href="#practice" class="nav-btn">7. Practice Exercises</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. Core Concepts -->
+    <section id="core-concepts">
+      <div class="section-tag">Module 01 &bull; Axiomatic Foundations</div>
+      <h2>1. The Foundations of Probability</h2>
+      <div class="card">
+        <p>
+          Probability quantifies the likelihood of an event occurring in a non-deterministic world. Every machine learning algorithm—from logistic regression outputting sigmoid scores to deep generative models—relies on probability to express model confidence and prediction risks.
+        </p>
+
+        <div class="grid-3">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-cyan);">Sample Space (\(S\))</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              The set of all conceivable mutually exclusive outcomes (e.g., for rolling a fair 6-sided die, \(S = \{1, 2, 3, 4, 5, 6\}\)).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-indigo);">Event (\(A\))</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              A specific subset of the sample space (e.g., rolling an even number: \(A = \{2, 4, 6\}\)).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-emerald);">Probability \(P(A)\)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              The normalized measure of likelihood: \(P(A) = \frac{|A|}{|S|}\) for equally likely discrete outcomes.
+            </p>
+          </div>
+        </div>
+
+        <div class="formula-card">
+          <strong style="color: var(--text-main);">Kolmogorov's Three Axioms of Probability</strong>
+          $$1.\quad 0 \le P(A) \le 1 \quad \forall A \subseteq S$$
+          $$2.\quad P(S) = 1$$
+          $$3.\quad P(A \cup B) = P(A) + P(B) \quad \text{if } A \cap B = \emptyset \text{ (Mutually Exclusive)}$$
+        </div>
+
+        <h3>Union and the General Addition Rule</h3>
+        <p>
+          When two events are not mutually exclusive (they share common overlapping outcomes), adding their individual probabilities double-counts their intersection:
+        </p>
+        <div class="formula-card">
+          $$P(A \cup B) = P(A) + P(B) - P(A \cap B)$$
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Joint & Marginal Probability -->
+    <section id="joint-marginal">
+      <div class="section-tag">Module 02 &bull; Multi-Variable Systems</div>
+      <h2>2. Joint, Marginal, and Conditional Distributions</h2>
+      <div class="card">
+        <p>
+          In machine learning datasets, we observe multiple features simultaneously (e.g., <code>User Device</code> and <code>Subscription Churn</code>). Understanding the relationship between these random variables requires contingency tables.
+        </p>
+
+        <!-- Contingency Table -->
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer Device (\(X\))</th>
+                <th>Converted (\(Y=1\))</th>
+                <th>Not Converted (\(Y=0\))</th>
+                <th>Marginal Probability \(P(X)\)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Mobile (\(M\))</strong></td>
+                <td>\(P(M \cap C) = 0.20\)</td>
+                <td>\(P(M \cap C') = 0.40\)</td>
+                <td><strong>\(P(M) = 0.60\)</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Desktop (\(D\))</strong></td>
+                <td>\(P(D \cap C) = 0.25\)</td>
+                <td>\(P(D \cap C') = 0.15\)</td>
+                <td><strong>\(P(D) = 0.40\)</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Marginal Probability \(P(Y)\)</strong></td>
+                <td><strong>\(P(C) = 0.45\)</strong></td>
+                <td><strong>\(P(C') = 0.55\)</strong></td>
+                <td><strong>Sum = 1.00</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="margin: 0; background: var(--bg-surface-alt);">
+            <h4 style="color: var(--accent-cyan); margin-bottom: 0.5rem;">Joint Probability: \(P(A \cap B)\) or \(P(A, B)\)</h4>
+            <p style="font-size: 0.95rem; color: #cbd5e1; margin-bottom: 0;">
+              The probability that <strong>both</strong> event \(A\) and event \(B\) occur at the same time. In our table, the likelihood a customer browses on Desktop <em>and</em> converts is <strong>0.25 (25%)</strong>.
+            </p>
+          </div>
+          <div class="card" style="margin: 0; background: var(--bg-surface-alt);">
+            <h4 style="color: var(--accent-amber); margin-bottom: 0.5rem;">Marginal Probability: \(P(A)\)</h4>
+            <p style="font-size: 0.95rem; color: #cbd5e1; margin-bottom: 0;">
+              The unconditional probability of an event irrespective of other variables. Obtained by summing (marginalizing) across rows or columns:
+              $$P(Y) = \sum_{x \in X} P(X=x, Y)$$
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Conditional Probability -->
+    <section id="conditional">
+      <div class="section-tag">Module 03 &bull; Shrinking the Sample Space</div>
+      <h2>3. Conditional Probability: Conditioning on Evidence</h2>
+      <div class="card">
+        <p>
+          <strong>Conditional Probability</strong> answers: <em>"What is the probability of event \(A\) occurring, given that we know event \(B\) has already occurred?"</em>
+        </p>
+
+        <div class="formula-card">
+          $$P(A \mid B) = \frac{P(A \cap B)}{P(B)} \quad \text{provided } P(B) > 0$$
+        </div>
+
+        <div class="diagram-viewport">
+          <pre class="ascii-schema">
+    ENTIRE SAMPLE SPACE (S)
+    ┌─────────────────────────────────────────────────────────────┐
+    │                                                             │
+    │     EVENT A                         EVENT B                 │
+    │   ┌───────────────┐              ┌────────────────┐         │
+    │   │               │    A ∩ B     │                │         │
+    │   │         ┌─────┼──────────────┼─────┐          │         │
+    │   │         │     │              │     │          │         │
+    │   │         │     │  TARGET REGION     │          │         │
+    │   │         │     │              │     │          │         │
+    │   └─────────┼─────┼──────────────┼─────┘          │         │
+    │             │     │              │                │         │
+    │             └─────┴──────────────┴────────────────┘         │
+    │                                                             │
+    └─────────────────────────────────────────────────────────────┘
+
+    CONDITIONING ON B:
+    Everything outside the perimeter of Event B is eliminated.
+    Event B becomes our NEW, restricted Universe (Sample Space):
+    
+                    Area of Overlap [ A ∩ B ]
+    P(A | B)  =  ───────────────────────────────
+                       Total Area of [ B ]
+          </pre>
+        </div>
+
+        <h3>Worked Example from the Contingency Table</h3>
+        <p>
+          Using our e-commerce data: What is the conversion rate among visitors specifically using a <strong>Desktop</strong>?
+        </p>
+        <div class="formula-card">
+          $$P(C \mid D) = \frac{P(C \cap D)}{P(D)} = \frac{0.25}{0.40} = 0.625 \implies \mathbf{62.5\%}$$
+        </div>
+        <p>
+          Notice how conditioning transforms our perspective: the overall unconditional conversion rate \(P(C)\) was only <strong>45%</strong>, but conditioning on Desktop usage reveals that Desktop visitors convert at a substantially higher rate (<strong>62.5%</strong>).
+        </p>
+
+        <h3>Statistical Independence</h3>
+        <p>
+          Two events \(A\) and \(B\) are <strong>statistically independent</strong> if the occurrence of \(B\) provides zero information about the likelihood of \(A\):
+        </p>
+        <div class="formula-card">
+          $$P(A \mid B) = P(A) \iff P(A \cap B) = P(A) \times P(B)$$
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Bayes' Theorem -->
+    <section id="bayes-theorem">
+      <div class="section-tag">Module 04 &bull; Inverting Probabilities</div>
+      <h2>4. Bayes' Theorem: Updating Beliefs with Data</h2>
+      <div class="card">
+        <p>
+          Often we can measure \(P(\text{Data} \mid \text{Hypothesis})\) directly, but our real goal is calculating \(P(\text{Hypothesis} \mid \text{Data})\). <strong>Bayes' Theorem</strong> provides the mathematical bridge to invert conditional probabilities.
+        </p>
+
+        <div class="formula-card">
+          $$\overbrace{P(A \mid B)}^{\text{Posterior}} = \frac{\overbrace{P(B \mid A)}^{\text{Likelihood}} \times \overbrace{P(A)}^{\text{Prior}}}{\underbrace{P(B)}_{\text{Marginal Evidence}}}$$
+        </div>
+
+        <div class="grid-2">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-cyan);">Prior Probability \(P(A)\)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              Initial belief about the hypothesis before observing new evidence (e.g., base prevalence of a rare fraud type across all orders).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-emerald);">Likelihood \(P(B \mid A)\)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              The probability that the observed evidence occurs given the hypothesis is true (e.g., true positive detection rate).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-amber);">Marginal Evidence \(P(B)\)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              The total probability of observing the evidence across all scenarios, expanded via the Law of Total Probability:
+              $$P(B) = P(B \mid A)P(A) + P(B \mid A')P(A')$$
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-indigo);">Posterior Probability \(P(A \mid B)\)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              The updated belief in our hypothesis after integrating the new data (the output used to make predictions).
+            </p>
+          </div>
+        </div>
+
+        <h3>The Classic Medical Testing / Anomaly Detection Paradox</h3>
+        <p>
+          A medical screening test for a rare disease has a <strong>99% Sensitivity</strong> (True Positive Rate) and a <strong>95% Specificity</strong> (True Negative Rate). The disease has a <strong>Prevalence of 1%</strong> (0.01) in the general population. If a patient tests positive, what is the probability they actually have the disease?
+        </p>
+
+        <div class="callout rose">
+          $$\text{Likelihood: } P(+ \mid D) = 0.99 \quad\quad \text{Prior: } P(D) = 0.01$$
+          $$\text{False Positive Rate: } P(+ \mid D') = 1 - 0.95 = 0.05 \quad\quad \text{Healthy Prior: } P(D') = 0.99$$
+          <div style="margin: 1rem 0;">
+            $$P(+) = P(+ \mid D)P(D) + P(+ \mid D')P(D') = (0.99 \times 0.01) + (0.05 \times 0.99) = 0.0099 + 0.0495 = 0.0594$$
+          </div>
+          $$P(D \mid +) = \frac{P(+ \mid D)P(D)}{P(+)} = \frac{0.0099}{0.0594} \approx \mathbf{0.1667 \implies 16.67\%}$$
+        </div>
+
+        <p>
+          <strong>Why only 16.67%?</strong> Because the base rate of the disease is so low (1%), the absolute number of false positives (5% of the 99% healthy population) outnumbers the true positives generated from the small ill population. This is known as the <em>Base Rate Fallacy</em>, and it is a common pitfall in credit fraud modeling, spam detection, and anomaly screening.
+        </p>
+      </div>
+    </section>
+
+    <!-- 5. Machine Learning Applications -->
+    <section id="ml-applications">
+      <div class="section-tag">Module 05 &bull; Machine Learning Integration</div>
+      <h2>5. How Data Science &amp; ML Rely on Probability</h2>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3 style="color: var(--accent-cyan);">Naive Bayes Classifiers</h3>
+          <p style="font-size: 0.95rem;">
+            Assumes features \(x_1, x_2, \dots, x_n\) are conditionally independent given class \(y\):
+            $$P(y \mid X) \propto P(y) \prod_{i=1}^{n} P(x_i \mid y)$$
+            Powers high-speed spam filtering and NLP document categorization.
+          </p>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--accent-indigo);">Logistic Regression &amp; Cross-Entropy</h3>
+          <p style="font-size: 0.95rem;">
+            Logistic regression estimates the posterior log-odds \(\ln \frac{p}{1-p} = w^Tx\). Binary Cross-Entropy loss is the negative log-likelihood of Bernoulli distribution observations:
+            $$\mathcal{L} = -\sum [y \ln \hat{p} + (1-y)\ln(1-\hat{p})]$$
+          </p>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--accent-emerald);">A/B Testing &amp; Causal Inference</h3>
+          <p style="font-size: 0.95rem;">
+            Experimentation platforms use p-values and Bayesian update intervals to compute \(P(\text{Treatment is Better} \mid \text{Observed KPI Metrics})\) before shipping product changes.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Python Simulation Lab -->
+    <section id="python-lab">
+      <div class="section-tag">Module 06 &bull; Practical Implementation</div>
+      <h2>6. Python &amp; Empirical Simulation</h2>
+      <p>
+        Simulate the medical test paradox using empirical Monte Carlo draws in Python to observe conditional probabilities converging in action:
+      </p>
+
+      <div class="code-block">
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Seed for reproducible execution</span>
+np.random.seed(<span class="num">42</span>)
+N_PATIENTS = <span class="num">1_000_000</span>
+
+<span class="cm"># 1. Generate ground truth disease states (1% prevalence)</span>
+has_disease = np.random.rand(N_PATIENTS) &lt; <span class="num">0.01</span>
+
+<span class="cm"># 2. Simulate diagnostic test performance</span>
+<span class="cm"># Sensitivity: 99% true positive | Specificity: 95% (5% false positive rate)</span>
+test_result = np.zeros(N_PATIENTS, dtype=bool)
+
+<span class="cm"># True patients tested</span>
+test_result[has_disease] = np.random.rand(has_disease.sum()) &lt; <span class="num">0.99</span>
+
+<span class="cm"># Healthy patients tested (false positives)</span>
+healthy_mask = ~has_disease
+test_result[healthy_mask] = np.random.rand(healthy_mask.sum()) &lt; <span class="num">0.05</span>
+
+<span class="cm"># 3. Compute empirical conditional probability P(Disease | Test = Positive)</span>
+positive_mask = test_result == <span class="kw">True</span>
+empirical_posterior = has_disease[positive_mask].mean()
+
+print(<span class="str">f"Total Patients Screened: {N_PATIENTS:,}"</span>)
+print(<span class="str">f"Total Positive Test Results: {positive_mask.sum():,}"</span>)
+print(<span class="str">f"True Sick Patients with Positive Test: {(has_disease & positive_mask).sum():,}"</span>)
+print(<span class="str">f"Empirical P(Disease | Positive): {empirical_posterior:.4%}"</span>)
+<span class="cm"># Output: Empirical P(Disease | Positive): ~16.6687%</span>
+      </div>
+    </section>
+
+    <!-- 7. Practice Exercises -->
+    <section id="practice">
+      <div class="section-tag">Module 07 &bull; Mastery Challenges</div>
+      <h2>7. Practice Problems for Learners</h2>
+
+      <!-- Question 1 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>1. E-Commerce Cart Abandonment Conditional Probability</span>
+          <button class="solution-btn" onclick="toggleSolution('sol1')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          In an online store, <strong>30%</strong> of visitors add an item to their cart (\(P(C) = 0.30\)). Among those who add an item to their cart, <strong>40%</strong> complete checkout (\(P(Buy \mid C) = 0.40\)). What is the joint probability that a random visitor adds an item to their cart <em>and</em> completes the purchase?
+        </p>
+        <div id="sol1" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Multiplication Rule:</strong></p>
+          $$P(Buy \cap C) = P(Buy \mid C) \times P(C)$$
+          $$P(Buy \cap C) = 0.40 \times 0.30 = \mathbf{0.12 \implies 12\%}$$
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem;">
+            Across all site visitors, 12% will add an item to the cart and finish checkout.
+          </p>
+        </div>
+      </div>
+
+      <!-- Question 2 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>2. Spam Filter Feature Inversion</span>
+          <button class="solution-btn" onclick="toggleSolution('sol2')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          Suppose <strong>20%</strong> of emails received by a server are spam (\(P(S) = 0.20\)). The keyword <em>"Free Offer"</em> appears in <strong>70%</strong> of spam emails (\(P(W \mid S) = 0.70\)). In non-spam (ham) emails, the keyword appears in only <strong>5%</strong> of messages (\(P(W \mid S') = 0.05\)). An email arrives containing the phrase <em>"Free Offer"</em>. What is the probability that this email is spam?
+        </p>
+        <div id="sol2" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Compute Marginal Evidence \(P(W)\)</strong></p>
+          $$P(W) = P(W \mid S)P(S) + P(W \mid S')P(S')$$
+          $$P(W) = (0.70 \times 0.20) + (0.05 \times 0.80) = 0.14 + 0.04 = 0.18$$
+          
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.75rem;"><strong>Step 2: Apply Bayes' Theorem</strong></p>
+          $$P(S \mid W) = \frac{P(W \mid S)P(S)}{P(W)} = \frac{0.14}{0.18} = \frac{7}{9} \approx \mathbf{0.7778 \implies 77.78\%}$$
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem;">
+            Seeing the keyword updates our belief of the email being spam from 20% (prior) to 77.78% (posterior).
+          </p>
+        </div>
+      </div>
+
+      <!-- Question 3 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>3. Testing Independence Between Features</span>
+          <button class="solution-btn" onclick="toggleSolution('sol3')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          In a banking risk dataset, the overall default probability is \(P(Default) = 0.05\). For customers with an existing home loan, the default probability is \(P(Default \mid HomeLoan) = 0.05\). Are <code>Default</code> and <code>HomeLoan</code> statistically independent features?
+        </p>
+        <div id="sol3" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            <strong>Yes, they are statistically independent.</strong>
+          </p>
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;">
+            By definition, two events are independent if and only if \(P(A \mid B) = P(A)\). Because \(P(Default \mid HomeLoan) = P(Default) = 0.05\), having a home loan provides no predictive information about whether a customer will default on this loan.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Data Science Masterclass Series &bull; Interactive Statistics Framework</p>
+  </footer>
+
+  <script>
+    function toggleSolution(id) {
+      const el = document.getElementById(id);
+      const btn = el.previousElementSibling.querySelector('.solution-btn');
+      if (el.style.display === "block") {
+        el.style.display = "none";
+        btn.textContent = "Show Solution";
+      } else {
+        el.style.display = "block";
+        btn.textContent = "Hide Solution";
+      }
+    }
+  </script>
+</body>
+</html>

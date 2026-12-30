@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Science Masterclass: Confidence Intervals &amp; Correlation vs. Causation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- MathJax for rendering statistical equations -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0a0e1a;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1a2333;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(20, 184, 166, 0.4);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      --accent-teal: #14b8a6;
+      --accent-teal-glow: rgba(20, 184, 166, 0.14);
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-indigo: #818cf8;
+      --accent-rose: #f43f5e;
+      --code-bg: #030712;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 6rem;
+    }
+
+    header {
+      text-align: center;
+      padding: 4.5rem 1.5rem 3rem;
+      background: radial-gradient(circle at 50% 10%, rgba(20, 184, 166, 0.16) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+    }
+
+    .badge.active {
+      border-color: rgba(20, 184, 166, 0.4);
+      color: var(--accent-teal);
+      background: var(--accent-teal-glow);
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #14b8a6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 820px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .quick-nav {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      color: var(--accent-teal);
+      border-color: var(--accent-teal);
+      transform: translateY(-2px);
+    }
+
+    section {
+      margin-top: 4.5rem;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      background: rgba(20, 184, 166, 0.08);
+      color: var(--accent-teal);
+      border: 1px solid rgba(20, 184, 166, 0.25);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 1.25rem;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin: 1.75rem 0 0.75rem;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      margin-bottom: 1.75rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent-teal);
+      background: var(--accent-teal-glow);
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.75rem 0;
+      font-size: 1.02rem;
+    }
+
+    .callout.amber {
+      border-left-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    .callout.rose {
+      border-left-color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.06);
+    }
+
+    .callout.blue {
+      border-left-color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin: 1.25rem 0 2rem;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .formula-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.25rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      color: #e2e8f0;
+    }
+
+    .kw { color: #f43f5e; font-weight: 600; }
+    .fn { color: #38bdf8; font-weight: 600; }
+    .str { color: #34d399; }
+    .cm { color: #64748b; font-style: italic; }
+    .num { color: #fbbf24; }
+
+    .diagram-viewport {
+      background: #040711;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 2rem 1.5rem;
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+
+    pre.ascii-schema {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin: 0 auto;
+      display: table;
+      color: #e2e8f0;
+    }
+
+    .qa-box {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      padding: 1.5rem;
+    }
+
+    .qa-header {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .solution-btn {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--accent-teal);
+      color: var(--accent-teal);
+      padding: 0.35rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .solution-btn:hover {
+      background: var(--accent-teal);
+      color: #0a0e1a;
+    }
+
+    .solution-content {
+      display: none;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      margin-top: 5rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .container { padding: 1.5rem 1rem 4rem; }
+      pre.ascii-schema { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge-bar">
+      <span class="badge active">Statistical Inference &amp; Causal Reasoning</span>
+      <span class="badge">Estimation Theory</span>
+      <span class="badge">Experimental Science</span>
+    </div>
+    <h1>Confidence Intervals &amp; Correlation vs. Causation</h1>
+    <p class="subtitle">
+      Quantify parameter uncertainty with margin-of-error bounds, and dissect statistical co-movement from true mechanistic causality.
+    </p>
+    <div class="quick-nav">
+      <a href="#ci-concept" class="nav-btn">1. CI Foundations</a>
+      <a href="#ci-computation" class="nav-btn">2. Computing CIs</a>
+      <a href="#ci-interpretation" class="nav-btn">3. Interpreting CIs</a>
+      <a href="#correlation" class="nav-btn">4. Correlation Mechanics</a>
+      <a href="#causation" class="nav-btn">5. Correlation vs. Causation</a>
+      <a href="#python-lab" class="nav-btn">6. Python Lab</a>
+      <a href="#practice" class="nav-btn">7. Practice Exercises</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. CI Foundations -->
+    <section id="ci-concept">
+      <div class="section-tag">Module 01 &bull; Parameter Estimation</div>
+      <h2>1. The Foundations of Confidence Intervals</h2>
+      <div class="card">
+        <p>
+          In observational studies and machine learning experiments, computing a single point estimate (e.g., sample mean \(\bar{x} = \$45.20\)) is incomplete because every random sample exhibits sampling variability. A <strong>Confidence Interval (CI)</strong> provides an estimated range of values that is likely to include an unknown population parameter with a chosen degree of confidence (\(1 - \alpha\)).
+        </p>
+
+        <div class="formula-card">
+          <strong style="color: var(--text-main);">General Confidence Interval Structure</strong>
+          $$\text{Confidence Interval} = \text{Point Estimate} \pm (\text{Critical Value} \times \text{Standard Error})$$
+          $$\text{CI} = \text{Point Estimate} \pm \text{Margin of Error (ME)}$$
+        </div>
+
+        <div class="grid-3">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-blue);">Point Estimate</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              Best single-number guess of the parameter (e.g., sample mean \(\bar{x}\) or sample proportion \(\hat{p}\)).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-teal);">Critical Value (\(Z^*\) or \(t^*\))</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              Distribution multiplier corresponding to your confidence level (e.g., \(Z^* = 1.96\) for 95% confidence).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-amber);">Standard Error (SE)</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              The standard deviation of the sampling distribution of the statistic: \(SE = \frac{s}{\sqrt{n}}\).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Computing CIs -->
+    <section id="ci-computation">
+      <div class="section-tag">Module 02 &bull; Formulas &amp; Scenarios</div>
+      <h2>2. Calculating Confidence Intervals</h2>
+      <div class="card">
+        <p>
+          The choice of critical value depends on whether you are estimating means (with known vs. unknown variance) or categorical proportions.
+        </p>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-blue);">Mean with \(\sigma\) Known (Z-Interval)</strong>
+            $$\bar{x} \pm Z_{\alpha/2}^* \left(\frac{\sigma}{\sqrt{n}}\right)$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem;">
+              95% Confidence: \(Z^* = 1.960\) | 99% Confidence: \(Z^* = 2.576\)
+            </p>
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-teal);">Mean with \(\sigma\) Unknown (t-Interval — Standard)</strong>
+            $$\bar{x} \pm t_{\alpha/2, \, df=n-1}^* \left(\frac{s}{\sqrt{n}}\right)$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem;">
+              Uses sample standard deviation \(s\) and Student's \(t\)-distribution.
+            </p>
+          </div>
+        </div>
+
+        <div class="formula-card" style="margin-top: 1rem;">
+          <strong style="color: var(--accent-indigo);">Population Proportion (Wald &amp; Wilson Score)</strong>
+          $$\hat{p} \pm Z_{\alpha/2}^* \sqrt{\frac{\hat{p}(1 - \hat{p})}{n}}$$
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem;">
+            Applicable when normal approximation holds: \(n\hat{p} \ge 10\) and \(n(1 - \hat{p}) \ge 10\).
+          </p>
+        </div>
+
+        <h3>Factors Controlling Interval Width (Precision)</h3>
+        <ul style="padding-left: 1.25rem; font-size: 0.95rem; color: #cbd5e1;">
+          <li><strong>Sample Size (\(n\)):</strong> As \(n\) increases, \(SE\) decreases proportionally to \(\frac{1}{\sqrt{n}}\), creating <strong>narrower, more precise</strong> intervals.</li>
+          <li><strong>Confidence Level (\(1 - \alpha\)):</strong> Higher confidence (e.g., 99% vs. 90%) requires a larger critical value, resulting in a <strong>wider</strong> interval.</li>
+          <li><strong>Variability (\(s\) or \(\sigma\)):</strong> Data with higher dispersion produces a larger standard error and a <strong>wider</strong> interval.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3. Interpreting CIs -->
+    <section id="ci-interpretation">
+      <div class="section-tag">Module 03 &bull; Frequentist Rigor</div>
+      <h2>3. How to Correctly Interpret a Confidence Interval</h2>
+      <div class="card">
+        <div class="callout rose">
+          <strong style="font-size: 1.1rem;">❌ The Common Misconception:</strong><br>
+          <em>"There is a 95% probability that the true population mean falls inside our calculated interval [42.1, 48.3]."</em><br>
+          <strong>Why this is wrong:</strong> In classical frequentist statistics, the true population parameter \(\mu\) is a <strong>fixed constant</strong>, not a random variable. The interval we calculated is fixed. Once computed, the interval either contains \(\mu\) (probability = 1) or it does not (probability = 0).
+        </div>
+
+        <div class="callout emerald">
+          <strong style="font-size: 1.1rem;">✅ The Statistically Correct Interpretation:</strong><br>
+          <em>"If we were to repeat this sampling experiment 100 times under identical conditions and construct a 95% confidence interval from each sample, approximately 95 of those 100 calculated intervals would successfully contain the true population parameter."</em>
+        </div>
+
+        <div class="diagram-viewport">
+          <pre class="ascii-schema">
+                 FREQUENTIST SIMULATION: 100 REPEATED SAMPLES (95% CI)
+                               True Population Parameter (μ)
+                                             │
+      Sample 01:        ├────────●───────────┼────┤                  (Captures μ)
+      Sample 02:             ├───●───────────┼───────┤               (Captures μ)
+      Sample 03:                  ├──────●───┼──┤                    (Captures μ)
+      Sample 04:   ├──●──┤                   │                       [MISSED μ] ◄── Outlier Sample
+      Sample 05:           ├─────────────●───┼──────┤                (Captures μ)
+      Sample 06:                      ├──────┼────●─────┤            (Captures μ)
+      Sample 07:                 ├───────●───┼────────┤              (Captures μ)
+      ...
+                                             │
+      Across all repeated random samples, 95% of generated intervals bracket μ.
+          </pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Correlation Mechanics -->
+    <section id="correlation">
+      <div class="section-tag">Module 04 &bull; Statistical Co-movement</div>
+      <h2>4. Correlation: Quantifying Linear Association</h2>
+      <div class="card">
+        <p>
+          <strong>Correlation</strong> measures the strength and direction of a linear relationship between two continuous variables.
+        </p>
+
+        <div class="formula-card">
+          <strong style="color: var(--accent-blue);">Pearson Product-Moment Correlation Coefficient (\(r\))</strong>
+          $$r = \frac{\sum_{i=1}^n (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_{i=1}^n (x_i - \bar{x})^2} \sqrt{\sum_{i=1}^n (y_i - \bar{y})^2}} = \frac{\text{Cov}(X, Y)}{s_X s_Y}$$
+          $$-1 \le r \le +1$$
+        </div>
+
+        <div class="grid-3">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+            <strong style="color: var(--accent-teal);">Positive Correlation (\(r > 0\))</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              As \(X\) increases, \(Y\) tends to increase linearly (e.g., Study Hours vs. Exam Scores).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+            <strong style="color: var(--text-muted);">Zero Correlation (\(r \approx 0\))</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              No <em>linear</em> association detected (e.g., Shoe Size vs. Intelligence Quotient).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border); text-align: center;">
+            <strong style="color: var(--accent-rose);">Negative Correlation (\(r < 0\))</strong>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem; margin-bottom: 0;">
+              As \(X\) increases, \(Y\) tends to decrease linearly (e.g., Vehicle Weight vs. Fuel Efficiency).
+            </p>
+          </div>
+        </div>
+
+        <div class="callout amber">
+          <strong>Non-Linearity Warning:</strong> Pearson's \(r\) measures <em>strictly linear</em> dependencies. A relationship like \(Y = X^2\) has an exact mathematical dependency, but if evaluated symmetrically around zero, its Pearson correlation will be \(r = 0.0\). For monotonic non-linear data, use <strong>Spearman Rank Correlation</strong>.
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Correlation vs. Causation -->
+    <section id="causation">
+      <div class="section-tag">Module 05 &bull; Causal Inference</div>
+      <h2>5. Correlation vs. Causation: Why Association \(\neq\) Cause</h2>
+      <div class="card">
+        <p>
+          Two variables can demonstrate near-perfect statistical correlation without any direct causal link. When variable \(X\) is correlated with variable \(Y\), four structural possibilities exist:
+        </p>
+
+        <div class="diagram-viewport">
+          <pre class="ascii-schema">
+    1. DIRECT CAUSALITY:             X ──────────────────────────► Y
+       (Ad Spend increases Sales)
+
+    2. REVERSE CAUSALITY:            Y ──────────────────────────► X
+       (Police presence correlates with high crime because high crime calls for more police)
+
+    3. CONFOUNDING (LURKING VAR):             Z (Temperature)
+       (Ice cream sales correlate            ┌┴┐
+        with drowning incidents)            ▼   ▼
+                                           X     Y
+                                       (Ice Cream) (Drowning)
+
+    4. SPURIOUS COINCIDENCE:         X ┄ ┄ ┄ ┄ ┄ ┄ ┄ ┄ ┄ ┄ ┄ ┄ ┄ ┄ Y
+       (US cheese consumption correlates with engineering doctorates simply by chance in finite samples)
+          </pre>
+        </div>
+
+        <h3>Simpson's Paradox</h3>
+        <p>
+          A statistical phenomenon where a trend appears across several individual groups, but completely disappears or reverses when the groups are combined.
+        </p>
+        <p>
+          <strong>Example:</strong> Treatment A may show higher recovery rates than Treatment B in mild cases <em>and</em> Treatment A may show higher recovery rates in severe cases. However, if Treatment B was disproportionately given to mild patients while Treatment A was assigned to critically ill patients, aggregated data will make Treatment B look superior overall due to patient severity acting as an uncontrolled confounder.
+        </p>
+
+        <h3>How to Establish True Causation</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Methodology</th>
+                <th>Mechanism</th>
+                <th>Gold Standard Rating</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Randomized Controlled Trials (A/B Testing)</strong></td>
+                <td>Random assignment balances observed and unobserved confounders between cohorts.</td>
+                <td><span style="color: var(--accent-teal); font-weight: bold;">Gold Standard</span></td>
+              </tr>
+              <tr>
+                <td><strong>Instrumental Variables (IV)</strong></td>
+                <td>Uses an external exogenous variable correlated with treatment but uncorrelated with error.</td>
+                <td>Econometric Observational Standard</td>
+              </tr>
+              <tr>
+                <td><strong>Difference-in-Differences (DiD)</strong></td>
+                <td>Compares pre/post trajectories between treated and untreated control units.</td>
+                <td>Quasi-Experimental Standard</td>
+              </tr>
+              <tr>
+                <td><strong>Bradford Hill Criteria</strong></td>
+                <td>Epidemiological framework: plausibility, temporality, dose-response gradient, consistency.</td>
+                <td>Qualitative Empirical Standard</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Python Lab -->
+    <section id="python-lab">
+      <div class="section-tag">Module 06 &bull; Practical Implementation</div>
+      <h2>6. Python Lab: Confidence Intervals &amp; Confounder Simulation</h2>
+      <p>
+        Calculate parametric and bootstrap confidence intervals, and simulate an empirical confounder showing how a lurking variable creates spurious correlation:
+      </p>
+
+      <div class="code-block">
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy <span class="kw">import</span> stats
+
+np.random.seed(<span class="num">42</span>)
+
+<span class="cm"># ==========================================</span>
+<span class="cm"># PART 1: COMPUTING 95% CONFIDENCE INTERVALS</span>
+<span class="cm"># ==========================================</span>
+<span class="cm"># Sample of user purchase values ($)</span>
+sample_purchases = np.array([<span class="num">24.5</span>, <span class="num">31.2</span>, <span class="num">28.9</span>, <span class="num">35.4</span>, <span class="num">42.1</span>, <span class="num">29.0</span>, <span class="num">33.8</span>, <span class="num">27.4</span>, <span class="num">38.2</span>, <span class="num">30.5</span>])
+n = len(sample_purchases)
+mean_val = np.mean(sample_purchases)
+sem_val = stats.sem(sample_purchases)  <span class="cm"># Standard Error: s / sqrt(n)</span>
+
+<span class="cm"># Student's t-interval for mean</span>
+ci_lower, ci_upper = stats.t.interval(confidence=<span class="num">0.95</span>, df=n-<span class="num">1</span>, loc=mean_val, scale=sem_val)
+
+print(<span class="str">f"Sample Mean: ${mean_val:.2f}"</span>)
+print(<span class="str">f"95% t-Confidence Interval: [${ci_lower:.2f}, ${ci_upper:.2f}]"</span>)
+
+<span class="cm"># ==========================================</span>
+<span class="cm"># PART 2: CONFOUNDER (SPURIOUS CORRELATION)</span>
+<span class="cm"># ==========================================</span>
+<span class="cm"># Confounder: Outside Temperature (Z) across 500 days</span>
+temperature = np.random.uniform(<span class="num">15</span>, <span class="num">38</span>, size=<span class="num">500</span>)
+
+<span class="cm"># Both X and Y causally respond to Temperature (Z), but have zero effect on each other</span>
+ice_cream_sales = <span class="num">20</span> * temperature + np.random.normal(<span class="num">0</span>, <span class="num">25</span>, size=<span class="num">500</span>)     <span class="cm"># X</span>
+pool_accidents = <span class="num">3.5</span> * temperature + np.random.normal(<span class="num">0</span>, <span class="num">8</span>, size=<span class="num">500</span>)       <span class="cm"># Y</span>
+
+<span class="cm"># Calculate naive correlation between X and Y</span>
+r_spurious, p_val = stats.pearsonr(ice_cream_sales, pool_accidents)
+print(<span class="str">f"\nNaive Correlation (Ice Cream vs Pool Accidents): r = {r_spurious:.4f} (p = {p_val:.2e})"</span>)
+print(<span class="str">"Result: Strong statistical correlation driven entirely by lurking Temperature (Z)!"</span>)
+      </div>
+    </section>
+
+    <!-- 7. Practice Exercises -->
+    <section id="practice">
+      <div class="section-tag">Module 07 &bull; Mastery Challenges</div>
+      <h2>7. Practice Problems for Learners</h2>
+
+      <!-- Question 1 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>1. Calculating a 95% t-Confidence Interval</span>
+          <button class="solution-btn" onclick="toggleSolution('sol1')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A fintech team samples \(n = 25\) customer support tickets. The sample mean resolution time is \(\bar{x} = 45.0\) minutes with a sample standard deviation of \(s = 10.0\) minutes. Construct a 95% confidence interval for the true population mean resolution time (\(t_{\text{crit}}\) for \(df = 24\) at 95% two-tailed is \(2.064\)).
+        </p>
+        <div id="sol1" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Compute Standard Error</strong></p>
+          $$SE = \frac{s}{\sqrt{n}} = \frac{10.0}{\sqrt{25}} = \frac{10.0}{5} = 2.0\text{ minutes}$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 2: Calculate Margin of Error (ME)</strong></p>
+          $$ME = t^* \times SE = 2.064 \times 2.0 = 4.128\text{ minutes}$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 3: Establish Interval Bounds</strong></p>
+          $$\text{CI} = \bar{x} \pm ME = 45.0 \pm 4.128$$
+          $$\text{Lower Limit} = 45.0 - 4.128 = \mathbf{40.872\text{ minutes}}$$
+          $$\text{Upper Limit} = 45.0 + 4.128 = \mathbf{49.128\text{ minutes}}$$
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.4rem;">
+            We are 95% confident that the true population mean resolution time falls between 40.87 and 49.13 minutes.
+          </p>
+        </div>
+      </div>
+
+      <!-- Question 2 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>2. Sample Size Scaling for Halved Margin of Error</span>
+          <button class="solution-btn" onclick="toggleSolution('sol2')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          Suppose your current survey has a sample size of \(n = 100\) and yields a margin of error of \(\pm \$10.00\). How large must your sample size become if executive leadership requires you to cut the margin of error in half (\(\pm \$5.00\)) at the exact same confidence level?
+        </p>
+        <div id="sol2" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Inverse Square Root Scaling Rule:</strong></p>
+          $$ME \propto \frac{1}{\sqrt{n}}$$
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            To reduce the margin of error by a factor of 2, the denominator \(\sqrt{n}\) must double:
+          </p>
+          $$\sqrt{n_{\text{new}}} = 2 \times \sqrt{n_{\text{old}}}$$
+          $$n_{\text{new}} = 2^2 \times n_{\text{old}} = 4 \times 100 = \mathbf{400}$$
+          <p style="font-size: 0.9rem; color: var(--accent-teal); margin-top: 0.4rem;">
+            You must quadruple the sample size to 400 respondents to halve the margin of error.
+          </p>
+        </div>
+      </div>
+
+      <!-- Question 3 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>3. Diagnosing Spurious Causal Claims in Product Metrics</span>
+          <button class="solution-btn" onclick="toggleSolution('sol3')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          An analytics dashboard shows that users who toggle on <em>Dark Mode</em> have a 35% higher 30-day retention rate than users on default Light Mode (\(r = +0.42, p < 0.001\)). The marketing team recommends forcing all users onto Dark Mode to increase company retention. Explain why this decision is flawed using causal inference principles.
+        </p>
+        <div id="sol3" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            <strong>The Recommendation is Flawed due to Confounding / Self-Selection Bias:</strong>
+          </p>
+          <ul style="padding-left: 1.25rem; font-size: 0.9rem; color: #cbd5e1; margin-top: 0.5rem;">
+            <li><strong>Lurking Variable (Power User Status):</strong> Highly engaged, tech-savvy "power users" actively explore application settings and customize their UI with Dark Mode. These users already have naturally higher retention due to organic product affinity.</li>
+            <li><strong>Non-Causal Mechanism:</strong> The Dark Mode toggle is merely a marker of user intent and power-user behavior, not the root cause of retention. Forcing casual users into Dark Mode will not magically change their core retention behavior.</li>
+            <li><strong>Correct Approach:</strong> Run a randomized A/B test assigning arbitrary new cohorts to default Dark vs. Light mode to isolate the true treatment effect.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Statistical Inference &amp; Causal Science &bull; Interactive Educational Framework</p>
+  </footer>
+
+  <script>
+    function toggleSolution(id) {
+      const el = document.getElementById(id);
+      const btn = el.previousElementSibling.querySelector('.solution-btn');
+      if (el.style.display === "block") {
+        el.style.display = "none";
+        btn.textContent = "Show Solution";
+      } else {
+        el.style.display = "block";
+        btn.textContent = "Hide Solution";
+      }
+    }
+  </script>
+</body>
+</html>

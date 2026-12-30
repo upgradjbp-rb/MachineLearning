@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hypothesis Testing Masterclass: Chi-Square Test &amp; ANOVA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- MathJax for rendering statistical equations -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0a0e1a;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1a2333;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(236, 72, 153, 0.4);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      --accent-pink: #ec4899;
+      --accent-pink-glow: rgba(236, 72, 153, 0.14);
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-cyan: #38bdf8;
+      --code-bg: #030712;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 6rem;
+    }
+
+    header {
+      text-align: center;
+      padding: 4.5rem 1.5rem 3rem;
+      background: radial-gradient(circle at 50% 10%, rgba(236, 72, 153, 0.16) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+    }
+
+    .badge.active {
+      border-color: rgba(236, 72, 153, 0.4);
+      color: var(--accent-pink);
+      background: var(--accent-pink-glow);
+    }
+
+    h1 {
+      font-size: clamp(2.3rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #ec4899 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 820px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .quick-nav {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      color: var(--accent-pink);
+      border-color: var(--accent-pink);
+      transform: translateY(-2px);
+    }
+
+    section {
+      margin-top: 4.5rem;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      background: rgba(236, 72, 153, 0.08);
+      color: var(--accent-pink);
+      border: 1px solid rgba(236, 72, 153, 0.25);
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 1.25rem;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin: 1.75rem 0 0.75rem;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      margin-bottom: 1.75rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent-pink);
+      background: var(--accent-pink-glow);
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.75rem 0;
+      font-size: 1.02rem;
+    }
+
+    .callout.indigo {
+      border-left-color: var(--accent-indigo);
+      background: rgba(129, 140, 248, 0.06);
+    }
+
+    .callout.amber {
+      border-left-color: var(--accent-amber);
+      background: rgba(251, 191, 36, 0.06);
+    }
+
+    .callout.cyan {
+      border-left-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin: 1.25rem 0 2rem;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .formula-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.25rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      color: #e2e8f0;
+    }
+
+    .kw { color: #f43f5e; font-weight: 600; }
+    .fn { color: #38bdf8; font-weight: 600; }
+    .str { color: #34d399; }
+    .cm { color: #64748b; font-style: italic; }
+    .num { color: #fbbf24; }
+
+    .diagram-viewport {
+      background: #040711;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 2rem 1.5rem;
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+
+    pre.ascii-schema {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin: 0 auto;
+      display: table;
+      color: #e2e8f0;
+    }
+
+    .qa-box {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      padding: 1.5rem;
+    }
+
+    .qa-header {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .solution-btn {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--accent-pink);
+      color: var(--accent-pink);
+      padding: 0.35rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .solution-btn:hover {
+      background: var(--accent-pink);
+      color: #0a0e1a;
+    }
+
+    .solution-content {
+      display: none;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      margin-top: 5rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .container { padding: 1.5rem 1rem 4rem; }
+      pre.ascii-schema { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge-bar">
+      <span class="badge active">Advanced Statistical Inference</span>
+      <span class="badge">Categorical Analysis</span>
+      <span class="badge">Multi-Group Comparisons</span>
+    </div>
+    <h1>Chi-Square (\(\chi^2\)) &amp; ANOVA Masterclass</h1>
+    <p class="subtitle">
+      Move beyond two-sample T-tests. Master goodness-of-fit, test of independence, and Analysis of Variance (ANOVA) for multi-category and multi-group comparative analysis.
+    </p>
+    <div class="quick-nav">
+      <a href="#test-selection" class="nav-btn">1. Test Selection Map</a>
+      <a href="#chi-square-gof" class="nav-btn">2. \(\chi^2\) Goodness-of-Fit</a>
+      <a href="#chi-square-indep" class="nav-btn">3. \(\chi^2\) Independence</a>
+      <a href="#anova-intro" class="nav-btn">4. One-Way ANOVA</a>
+      <a href="#post-hoc" class="nav-btn">5. Post-Hoc Analysis</a>
+      <a href="#python-lab" class="nav-btn">6. Python Lab</a>
+      <a href="#practice" class="nav-btn">7. Practice Exercises</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. Test Selection Guide -->
+    <section id="test-selection">
+      <div class="section-tag">Module 01 &bull; Architectural Routing</div>
+      <h2>1. The Test Selection Hierarchy</h2>
+      <div class="card">
+        <p>
+          Two-sample tests (Z-test, T-test) break down when analyzing counts across categorical buckets or comparing continuous values across <strong>three or more groups</strong>. Running multiple pairwise T-tests inflates family-wise Type I error rates exponentially:
+        </p>
+        <div class="formula-card">
+          $$\alpha_{\text{family-wise}} = 1 - (1 - \alpha)^k \quad \text{where } k = \frac{g(g - 1)}{2} \text{ total comparisons}$$
+        </div>
+        <p>
+          Comparing 5 groups requires 10 distinct pairwise T-tests. At \(\alpha = 0.05\), your chance of at least one false positive ballooning is \(1 - (0.95)^{10} \approx \mathbf{40.1\%}\). The Chi-Square test and ANOVA provide single, omnibus tests to eliminate this risk.
+        </p>
+
+        <div class="diagram-viewport">
+          <pre class="ascii-schema">
+                         WHAT TYPE OF DATA ARE YOU ANALYZING?
+                                          │
+                     ┌────────────────────┴────────────────────┐
+                     ▼                                         ▼
+            CATEGORICAL / COUNTS                      CONTINUOUS NUMERIC
+                     │                                         │
+       Comparing distributions or links?               Comparing group means?
+                     │                                         │
+        ┌────────────┴────────────┐               ┌────────────┴────────────┐
+        ▼                         ▼               ▼                         ▼
+   1 Variable               2 Variables       2 Groups                  3+ Groups
+        │                         │               │                         │
+  χ² Goodness-of-Fit      χ² Independence      T-Test                  One-Way ANOVA
+  (Observed vs Expected)  (Contingency Tables) (Independent/Paired)    (F-Distribution)
+          </pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Chi-Square Goodness of Fit -->
+    <section id="chi-square-gof">
+      <div class="section-tag">Module 02 &bull; 1-Dimensional Categorical</div>
+      <h2>2. Chi-Square (\(\chi^2\)) Goodness-of-Fit Test</h2>
+      <div class="card">
+        <p>
+          Determines whether the observed frequency distribution of a single categorical variable matches an expected theoretical or historical distribution.
+        </p>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-pink);">Test Statistic Formula</strong>
+            $$\chi^2 = \sum_{i=1}^{k} \frac{(O_i - E_i)^2}{E_i}$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;">
+              \(O_i\) = Observed count, \(E_i\) = Expected theoretical count.
+            </p>
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-pink);">Degrees of Freedom</strong>
+            $$df = k - 1$$
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;">
+              Where \(k\) is the total number of distinct categories.
+            </p>
+          </div>
+        </div>
+
+        <h3>Hypotheses Formulation</h3>
+        <ul style="padding-left: 1.25rem; font-size: 0.95rem; color: #cbd5e1;">
+          <li><strong>\(H_0\):</strong> The population categorical distribution matches the expected distribution.</li>
+          <li><strong>\(H_a\):</strong> The categorical distribution differs significantly from the expected distribution.</li>
+        </ul>
+
+        <div class="callout amber">
+          <strong>Key Assumption (Cochran's Rule):</strong> Every expected frequency \(E_i\) should be at least 5. If expected counts are smaller than 5, the Chi-Square approximation breaks down, and an exact multinomial test or category pooling is required.
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Chi-Square Test of Independence -->
+    <section id="chi-square-indep">
+      <div class="section-tag">Module 03 &bull; 2-Dimensional Categorical</div>
+      <h2>3. Chi-Square (\(\chi^2\)) Test of Independence</h2>
+      <div class="card">
+        <p>
+          Evaluates whether two categorical features observed in an \(r \times c\) contingency table are statistically independent or significantly associated with one another.
+        </p>
+
+        <div class="grid-2">
+          <div class="formula-card">
+            <strong style="color: var(--accent-cyan);">Expected Cell Count (\(E_{ij}\))</strong>
+            $$E_{ij} = \frac{(\text{Row } i \text{ Total}) \times (\text{Column } j \text{ Total})}{\text{Grand Total } N}$$
+          </div>
+          <div class="formula-card">
+            <strong style="color: var(--accent-cyan);">Contingency Test Statistic &amp; df</strong>
+            $$\chi^2 = \sum_{i=1}^{r}\sum_{j=1}^{c} \frac{(O_{ij} - E_{ij})^2}{E_{ij}}$$
+            $$df = (r - 1) \times (c - 1)$$
+          </div>
+        </div>
+
+        <h3>Worked Contingency Example: Ad Format vs. Customer Device</h3>
+        <p>
+          Do conversion rates on a modern e-commerce checkout page vary significantly by customer device type?
+        </p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Device Category</th>
+                <th>Converted (\(O\))</th>
+                <th>Dropped Out (\(O\))</th>
+                <th>Total Row Count</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Mobile</strong></td>
+                <td>120 <small style="color: var(--accent-cyan);">(Exp: 100)</small></td>
+                <td>280 <small style="color: var(--accent-cyan);">(Exp: 300)</small></td>
+                <td><strong>400</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Desktop</strong></td>
+                <td>80 <small style="color: var(--accent-cyan);">(Exp: 100)</small></td>
+                <td>320 <small style="color: var(--accent-cyan);">(Exp: 300)</small></td>
+                <td><strong>400</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Total Column Count</strong></td>
+                <td><strong>200</strong></td>
+                <td><strong>600</strong></td>
+                <td><strong>800 (Grand Total)</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="formula-card">
+          $$\chi^2 = \frac{(120 - 100)^2}{100} + \frac{(280 - 300)^2}{300} + \frac{(80 - 100)^2}{100} + \frac{(320 - 300)^2}{300}$$
+          $$\chi^2 = \frac{400}{100} + \frac{400}{300} + \frac{400}{100} + \frac{400}{300} = 4.0 + 1.333 + 4.0 + 1.333 = \mathbf{10.667}$$
+          $$df = (2 - 1) \times (2 - 1) = 1, \quad p\text{-value} = P(\chi^2_1 \ge 10.667) \approx \mathbf{0.0011}$$
+        </div>
+        <p>
+          Because \(p = 0.0011 \le 0.05\), we reject \(H_0\). Customer device and conversion status are significantly dependent.
+        </p>
+      </div>
+    </section>
+
+    <!-- 4. One-Way ANOVA -->
+    <section id="anova-intro">
+      <div class="section-tag">Module 04 &bull; Multi-Group Numeric Comparison</div>
+      <h2>4. One-Way ANOVA (Analysis of Variance)</h2>
+      <div class="card">
+        <p>
+          <strong>ANOVA</strong> tests whether the true population means of three or more independent groups are equal (\(H_0: \mu_1 = \mu_2 = \dots = \mu_k\)). It partitions total variation in the data into two components:
+        </p>
+
+        <div class="grid-2">
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-indigo);">Between-Group Variance (\(SSB\))</strong>
+            <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.4rem; margin-bottom: 0;">
+              Variation driven by differences between the individual group means and the overall grand mean (the true signal/treatment effect).
+            </p>
+          </div>
+          <div style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border);">
+            <strong style="color: var(--accent-amber);">Within-Group Variance (\(SSW\))</strong>
+            <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.4rem; margin-bottom: 0;">
+              Natural random sampling variability, measurement error, and subject differences observed within each single group (the background noise).
+            </p>
+          </div>
+        </div>
+
+        <div class="formula-card">
+          <strong style="color: var(--text-main);">The F-Statistic Ratio</strong>
+          $$F = \frac{\text{Mean Square Between (MSB)}}{\text{Mean Square Within (MSW)}} = \frac{SSB / df_{\text{between}}}{SSW / df_{\text{within}}}$$
+          $$\text{If Treatment Effect Is Real} \implies F \gg 1$$
+        </div>
+
+        <h3>Standard ANOVA Summary Table</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Source of Variation</th>
+                <th>Sum of Squares (\(SS\))</th>
+                <th>Degrees of Freedom (\(df\))</th>
+                <th>Mean Square (\(MS\))</th>
+                <th>F-Ratio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Between Groups (Treatment)</strong></td>
+                <td>$$SSB = \sum_{j=1}^{k} n_j(\bar{x}_j - \bar{x}_{\text{grand}})^2$$</td>
+                <td>\(k - 1\)</td>
+                <td>$$MSB = \frac{SSB}{k - 1}$$</td>
+                <td>$$F = \frac{MSB}{MSW}$$</td>
+              </tr>
+              <tr>
+                <td><strong>Within Groups (Error)</strong></td>
+                <td>$$SSW = \sum_{j=1}^{k}\sum_{i=1}^{n_j} (x_{ij} - \bar{x}_j)^2$$</td>
+                <td>\(N - k\)</td>
+                <td>$$MSW = \frac{SSW}{N - k}$$</td>
+                <td>&mdash;</td>
+              </tr>
+              <tr>
+                <td><strong>Total Variation</strong></td>
+                <td>$$SST = SSB + SSW$$</td>
+                <td>\(N - 1\)</td>
+                <td>&mdash;</td>
+                <td>&mdash;</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout emerald">
+          <strong>Key Assumptions of ANOVA:</strong>
+          <br>&bull; <strong>Normality:</strong> Residuals within each group are roughly normally distributed (verify via Shapiro-Wilk or Q-Q plots).
+          <br>&bull; <strong>Homogeneity of Variances (Homoscedasticity):</strong> Groups have equal variances (verify via Levene's test).
+          <br>&bull; <strong>Independence:</strong> Observations across and within samples are gathered independently.
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Post-Hoc Analysis -->
+    <section id="post-hoc">
+      <div class="section-tag">Module 05 &bull; Pinpointing Differences</div>
+      <h2>5. Post-Hoc Analysis: Tukey's HSD</h2>
+      <div class="card">
+        <p>
+          ANOVA is an <strong>omnibus test</strong>: rejecting \(H_0\) proves that <em>at least one</em> group mean differs significantly from the others, but does not identify <em>which specific pair</em> is responsible.
+        </p>
+        <p>
+          To isolate the exact pairs without inflating Type I error, we run a post-hoc test like <strong>Tukey's Honestly Significant Difference (HSD)</strong>:
+        </p>
+        <div class="formula-card">
+          $$HSD = q \sqrt{\frac{MSW}{n}}$$
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem;">
+            Where \(q\) is the studentized range statistic, \(MSW\) is error variance from the ANOVA table, and \(n\) is group sample size.
+          </p>
+        </div>
+        <p>
+          If the observed absolute difference \(|\bar{x}_i - \bar{x}_j| > HSD\), that specific group comparison is statistically significant.
+        </p>
+      </div>
+    </section>
+
+    <!-- 6. Python Lab -->
+    <section id="python-lab">
+      <div class="section-tag">Module 06 &bull; Practical Implementation</div>
+      <h2>6. Python Implementation Lab</h2>
+      <p>
+        Execute both Chi-Square and One-Way ANOVA tests using <code>scipy.stats</code> and <code>statsmodels</code>:
+      </p>
+
+      <div class="code-block">
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="kw">from</span> statsmodels.stats.multicomp <span class="kw">import</span> pairwise_tukeyhsd
+
+<span class="cm"># 1. Chi-Square Goodness-of-Fit Test</span>
+<span class="cm"># Observed site traffic across 4 days vs Uniform expected distribution</span>
+observed_visits = np.array([<span class="num">180</span>, <span class="num">210</span>, <span class="num">190</span>, <span class="num">220</span>])
+expected_visits = np.array([<span class="num">200</span>, <span class="num">200</span>, <span class="num">200</span>, <span class="num">200</span>])
+chi2_gof, p_gof = stats.chisquare(f_obs=observed_visits, f_exp=expected_visits)
+print(<span class="str">f"Goodness-of-Fit: Chi2 = {chi2_gof:.3f}, p-value = {p_gof:.4f}"</span>)
+
+<span class="cm"># 2. Chi-Square Test of Independence</span>
+<span class="cm"># 2x2 Contingency: [Device (Mobile/Desktop) x Conversion (Yes/No)]</span>
+contingency_table = np.array([
+    [<span class="num">120</span>, <span class="num">280</span>],  <span class="cm"># Mobile</span>
+    [<span class="num">80</span>,  <span class="num">320</span>]   <span class="cm"># Desktop</span>
+])
+chi2_stat, p_indep, dof, expected = stats.chi2_contingency(contingency_table)
+print(<span class="str">f"Independence:    Chi2 = {chi2_stat:.3f}, p-value = {p_indep:.4f}, df = {dof}"</span>)
+
+<span class="cm"># 3. One-Way ANOVA Test</span>
+<span class="cm"># Comparing customer session durations (mins) across 3 site themes</span>
+theme_A = [<span class="num">12.5</span>, <span class="num">14.1</span>, <span class="num">13.8</span>, <span class="num">15.2</span>, <span class="num">11.9</span>]
+theme_B = [<span class="num">16.2</span>, <span class="num">18.0</span>, <span class="num">17.4</span>, <span class="num">19.1</span>, <span class="num">16.8</span>]
+theme_C = [<span class="num">13.1</span>, <span class="num">12.9</span>, <span class="num">14.0</span>, <span class="num">13.5</span>, <span class="num">12.2</span>]
+
+f_stat, p_anova = stats.f_oneway(theme_A, theme_B, theme_C)
+print(<span class="str">f"One-Way ANOVA:   F-stat = {f_stat:.3f}, p-value = {p_anova:.4f}"</span>)
+
+<span class="cm"># 4. Post-Hoc Tukey HSD</span>
+data = np.concatenate([theme_A, theme_B, theme_C])
+labels = [<span class="str">'Theme A'</span>]*len(theme_A) + [<span class="str">'Theme B'</span>]*len(theme_B) + [<span class="str">'Theme C'</span>]*len(theme_C)
+tukey = pairwise_tukeyhsd(endog=data, groups=labels, alpha=<span class="num">0.05</span>)
+print(<span class="str">"\n--- Tukey HSD Pairwise Summary ---"</span>)
+print(tukey)
+      </div>
+    </section>
+
+    <!-- 7. Practice Exercises -->
+    <section id="practice">
+      <div class="section-tag">Module 07 &bull; Mastery Challenges</div>
+      <h2>7. Practice Problems for Learners</h2>
+
+      <!-- Question 1 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>1. Fair Die Goodness-of-Fit</span>
+          <button class="solution-btn" onclick="toggleSolution('sol1')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A game developer suspects a virtual 6-sided die is biased. Over \(N = 60\) rolls, the observed faces are: <code>Face 1: 5, Face 2: 7, Face 3: 8, Face 4: 10, Face 5: 12, Face 6: 18</code>. At \(\alpha = 0.05\), compute the Chi-Square statistic and state whether there is significant evidence of bias (\(\chi^2_{\text{crit}}\) for \(df = 5\) at \(0.05\) is \(11.07\)).
+        </p>
+        <div id="sol1" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Compute Expected Frequencies</strong></p>
+          $$E_i = \frac{60}{6} = 10 \quad \text{for all faces } 1 \text{ through } 6$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 2: Calculate Components \(\frac{(O - E)^2}{E}\)</strong></p>
+          <ul style="padding-left: 1.25rem; font-size: 0.9rem; color: #94a3b8;">
+            <li>Face 1: \((5 - 10)^2 / 10 = 25 / 10 = 2.5\)</li>
+            <li>Face 2: \((7 - 10)^2 / 10 = 9 / 10 = 0.9\)</li>
+            <li>Face 3: \((8 - 10)^2 / 10 = 4 / 10 = 0.4\)</li>
+            <li>Face 4: \((10 - 10)^2 / 10 = 0 / 10 = 0.0\)</li>
+            <li>Face 5: \((12 - 10)^2 / 10 = 4 / 10 = 0.4\)</li>
+            <li>Face 6: \((18 - 10)^2 / 10 = 64 / 10 = 6.4\)</li>
+          </ul>
+          $$\chi^2 = 2.5 + 0.9 + 0.4 + 0.0 + 0.4 + 6.4 = \mathbf{10.6}$$
+          $$df = 6 - 1 = 5$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 3: Decision</strong></p>
+          <p style="font-size: 0.95rem; color: #cbd5e1;">
+            Because \(\chi^2 = 10.6 < \chi^2_{\text{crit}} = 11.07\) (and \(p \approx 0.0598 > 0.05\)), we <strong>Fail to Reject \(H_0\)</strong>. At the 5% significance level, there is insufficient evidence to confirm the virtual die is biased.
+          </p>
+        </div>
+      </div>
+
+      <!-- Question 2 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>2. Contingency Table Degrees of Freedom &amp; Hypotheses</span>
+          <button class="solution-btn" onclick="toggleSolution('sol2')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          A streaming platform analyzes churn risk across 4 subscription tiers (Basic, Standard, Premium, Family) and 3 customer age cohorts (18–25, 26–45, 46+). State the null and alternative hypotheses, and calculate the degrees of freedom for the corresponding Chi-Square test of independence.
+        </p>
+        <div id="sol2" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Hypotheses:</strong></p>
+          <ul style="padding-left: 1.25rem; font-size: 0.9rem; color: #94a3b8;">
+            <li><strong>\(H_0\):</strong> Subscription plan tier and customer age cohort are independent.</li>
+            <li><strong>\(H_a\):</strong> Subscription plan tier and customer age cohort are significantly associated/dependent.</li>
+          </ul>
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Degrees of Freedom Calculation:</strong></p>
+          $$r = 4 \text{ rows (Tiers)}, \quad c = 3 \text{ columns (Age Cohorts)}$$
+          $$df = (r - 1) \times (c - 1) = (4 - 1) \times (3 - 1) = 3 \times 2 = \mathbf{6}$$
+        </div>
+      </div>
+
+      <!-- Question 3 -->
+      <div class="qa-box">
+        <div class="qa-header">
+          <span>3. Complete ANOVA Table Reconstruction</span>
+          <button class="solution-btn" onclick="toggleSolution('sol3')">Show Solution</button>
+        </div>
+        <p style="font-size: 0.95rem; color: #cbd5e1;">
+          An experiment measures click-through rates across \(k = 3\) distinct search ranking algorithms with \(n = 10\) trials per algorithm (total \(N = 30\)). The sum of squares between groups is \(SSB = 120.0\) and the sum of squares within groups is \(SSW = 108.0\). Calculate the \(MSB\), \(MSW\), and the final \(F\)-ratio.
+        </p>
+        <div id="sol3" class="solution-content">
+          <p style="font-size: 0.95rem; color: #cbd5e1;"><strong>Step 1: Degrees of Freedom</strong></p>
+          $$df_{\text{between}} = k - 1 = 3 - 1 = 2$$
+          $$df_{\text{within}} = N - k = 30 - 3 = 27$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 2: Mean Squares Calculation</strong></p>
+          $$MSB = \frac{SSB}{df_{\text{between}}} = \frac{120.0}{2} = \mathbf{60.0}$$
+          $$MSW = \frac{SSW}{df_{\text{within}}} = \frac{108.0}{27} = \mathbf{4.0}$$
+
+          <p style="font-size: 0.95rem; color: #cbd5e1; margin-top: 0.5rem;"><strong>Step 3: F-Ratio</strong></p>
+          $$F = \frac{MSB}{MSW} = \frac{60.0}{4.0} = \mathbf{15.0}$$
+          <p style="font-size: 0.9rem; color: var(--accent-pink); margin-top: 0.4rem;">
+            An F-ratio of 15.0 with \(df = (2, 27)\) yields a \(p\)-value \(\approx 0.00004\), confirming a highly significant difference among the three search algorithms.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Statistical Modeling &amp; Hypothesis Testing &bull; Interactive Educational Framework</p>
+  </footer>
+
+  <script>
+    function toggleSolution(id) {
+      const el = document.getElementById(id);
+      const btn = el.previousElementSibling.querySelector('.solution-btn');
+      if (el.style.display === "block") {
+        el.style.display = "none";
+        btn.textContent = "Show Solution";
+      } else {
+        el.style.display = "block";
+        btn.textContent = "Hide Solution";
+      }
+    }
+  </script>
+</body>
+</html>
